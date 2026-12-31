@@ -1,0 +1,25 @@
+// Keeps the app itself on the phone so it opens in airplane mode.
+// Downloaded books live in the browser database, so they are not cached twice here.
+const CACHE = 'carry-on-reader-v2';
+const FILES = ['./', 'index.html', 'icon.png', 'catalog.json'];
+
+self.addEventListener('install', e =>
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
+
+self.addEventListener('activate', e =>
+  e.waitUntil(caches.keys()
+    .then(keys => Promise.all(keys.filter(k => k.startsWith('carry-on-reader-') && k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim())));
+
+// Answer from the phone first, then refresh the saved copy when online.
+self.addEventListener('fetch', e => {
+  const url = e.request.url, scope = self.registration.scope;
+  if (e.request.method !== 'GET' || !url.startsWith(scope) || url.startsWith(scope + 'books/')) return;
+  e.respondWith(caches.open(CACHE).then(async cache => {
+    const saved = await cache.match(e.request, { ignoreSearch: true });
+    if (saved && url.startsWith(scope + 'covers/')) return saved;
+    const fresh = fetch(e.request).then(async r => { if (r.ok) await cache.put(e.request, r.clone()); return r; });
+    if (saved) { e.waitUntil(fresh.catch(() => {})); return saved; }
+    return fresh;
+  }));
+});
