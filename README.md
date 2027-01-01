@@ -12,6 +12,7 @@ A personal ebook reader for the iPhone Home Screen that works offline.
 - **Video behind a play button:** + then Video from a web page. Looks through a public page for its video file or HLS stream; `stream.js` joins stream pieces into one MP4 on the phone. Encrypted, login-only and live videos are refused, and it only works where the site allows other apps to fetch the file.
 - **Videos that load only after a tap:** the app gives you a small Safari bookmark (`finder` in `video.js`). Press play, tap the bookmark, copy the address and paste it in Carry-On. It sends nothing anywhere and skips copy-protected video.
 - **Thumbnails:** a video's options let you replace its scene with an emoji, a few letters or an icon. Edit `EMOJI`, `ICONS` and `TINTS` in `video.js` to change the choices.
+- **Storage:** a button at the bottom of Library lists everything saved by size, with delete buttons.
 - **Your books:** rename a book from its options. Contents has a search box for the text of the whole book.
 - **Browse the full libraries:** topics at the bottom of Discover open whole collections, such as 明清小说, 武侠小说, 中医, science fiction or cooking. Edit `TOPICS` in `index.html` to change them.
 

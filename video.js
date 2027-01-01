@@ -265,7 +265,7 @@ function artUrl(i){try{const c=document.createElement('canvas');c.width=c.height
 
 /* ---------- library ---------- */
 async function drawVideos(){
-  const list=(await db(['videos'],'readonly',t=>t.objectStore('videos').getAll())).sort((a,b)=>b.opened-a.opened);$('vids').hidden=!list.length;if(list.length)$('empty').hidden=true;
+  const list=(await db(['videos'],'readonly',t=>t.objectStore('videos').getAll())).sort((a,b)=>b.opened-a.opened);$('vids').hidden=!list.length;$('store').hidden=!list.length&&!$('empty').hidden;if(list.length)$('empty').hidden=true;
   const room=await roomLeft(),sum=list.reduce((n,v)=>n+(v.got||0),0);$('vroom').textContent=[sum?sizeOf(sum)+' used':'',room!=null?'about '+sizeOf(room)+' free':''].filter(Boolean).join(' · ');
   $('vgrid').replaceChildren(...list.map(v=>{const li=el('li'),t=el('button',null,'tile vtile'),p=el('div',null,'still'),x=el('button',null,'dots'),d=el('span'),job=jobs.get(v.id),busy=!!job,done=v.state==='done';t.dataset.video=v.id;
     if(v.icon)p.append(art(v.icon));else if(v.poster||(!done&&v.img)){const i=el('img');i.alt='';i.src=v.poster||v.img;i.onerror=()=>i.remove();p.append(i)}if(done&&v.dur)p.append(el('em',clock(v.dur)));
@@ -284,10 +284,35 @@ async function manageVideo(id){const job=jobs.get(id),v=job?.v||await vget(id);i
     if(v.pos>5||v.seen)add('Start from the beginning',async()=>{$('dlg').close();v.pos=0;v.seen=false;await vput(v);playVideo(id)});
     add('Save a copy to Files',async()=>{try{const b=await vblob(v),f=new File([b],v.title.replace(/[^\p{L}\p{N} ._-]/gu,'').slice(0,80)+({'video/webm':'.webm','video/quicktime':'.mov'}[v.type]||'.mp4'),{type:v.type});if(navigator.canShare?.({files:[f]}))await navigator.share({files:[f]});else{const a=el('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}}catch(e){if(e.name!=='AbortError')toast('The copy could not be saved.')}})}
   if(v.link&&/^https:/.test(v.link))add('Open source page',()=>open(v.link,'_blank','noopener'));
-  add('Remove from this device',()=>{const y=el('button','Remove video','main');y.onclick=async()=>{const j=jobs.get(id);if(j){j.gone=true;j.ctl?.abort();if(working!==j)jobs.delete(id)}await vdel(id);$('dlg').close();showLibrary()};sheet('Remove “'+v.title+'”?',el('p','This frees '+(sizeOf(v.got)||'its space')+' on your phone.'),y)});
+  add('Remove from this device',()=>{const y=el('button','Remove video','main');y.onclick=async()=>{await dropVideo(id);$('dlg').close();showLibrary()};sheet('Remove “'+v.title+'”?',el('p','This frees '+(sizeOf(v.got)||'its space')+' on your phone.'),y)});
   sheet(v.title,...nodes)}
 let subsFor=null;
 $('sfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!subsFor)return;const t=decodeText(await f.arrayBuffer());if(!t.includes('-->'))return toast('That is not a subtitle file. Use SRT or VTT.');const v=await vget(subsFor);v.subs=[{label:f.name.replace(/\.[^.]+$/,'').slice(0,40),vtt:toVtt(t)},...(v.subs||[])];v.cc=0;await vput(v);$('dlg').close();toast('Subtitles added')};
+
+/* ---------- storage ---------- */
+async function dropVideo(id){const j=jobs.get(id);if(j){j.gone=true;j.ctl?.abort();if(working!==j)jobs.delete(id)}await vdel(id)}
+const dropBook=id=>db(['books','state','files'],'readwrite',t=>{for(const n of ['books','state','files'])t.objectStore(n).delete(id)});
+const bytesOf=x=>x?.byteLength??x?.size??0;
+/* Books are measured one at a time, so a big library does not fill the memory. */
+async function bookSize(s){const b=await db(['books'],'readonly',t=>t.objectStore('books').get(s.id)),f=await db(['files'],'readonly',t=>t.objectStore('files').get(s.id));
+  return (b?.chapters||[]).reduce((n,c)=>n+new Blob([c.html]).size,0)+Object.values(b?.images||{}).reduce((n,x)=>n+bytesOf(x),0)+bytesOf(f?.data)+bytesOf(s.cover?.data)}
+/* Pieces left behind by a download whose record is gone */
+async function strays(){const ids=new Set(await db(['videos'],'readonly',t=>t.objectStore('videos').getAllKeys())),keys=await db(['vparts'],'readonly',t=>t.objectStore('vparts').getAllKeys());return [...new Set(keys.map(k=>k.split('#')[0]))].filter(i=>!ids.has(i)&&!jobs.has(i))}
+async function storageSheet(){
+  const box=el('div'),sum=el('p','Measuring…','lead'),free=el('p','','hint'),meter=el('div',null,'meter'),list=el('div',null,'stores'),foot=el('div');sum.setAttribute('role','status');box.append(sum,meter,free,foot,list);sheet('Storage',box);
+  let items=[];try{for(const i of await strays())await vclear(i);
+    const vids=await db(['videos'],'readonly',t=>t.objectStore('videos').getAll());items=vids.map(v=>({id:v.id,video:v,title:v.title,size:v.got||0,note:v.state!=='done'?(jobs.has(v.id)?'Downloading':'Unfinished download'):v.seen?'Watched':v.pos>5?'Partly watched':'Not watched'}));
+    for(const s of await states()){if(!box.isConnected)return;items.push({id:s.id,book:s,title:T(s.title),size:await bookSize(s),note:s.pct>=.97?'Finished':s.pct>0?Math.round(s.pct*100)+'% read':'Not started'})}}
+  catch{sum.textContent='The storage could not be measured.';return}
+  const draw=async()=>{if(!box.isConnected)return;items.sort((a,b)=>b.size-a.size);const of=k=>items.filter(i=>i[k]).reduce((n,i)=>n+i.size,0),v=of('video'),b=of('book'),room=await roomLeft();
+    sum.textContent=items.length?sizeOf(v+b)+' used':'Nothing saved yet';const bar=(n,c)=>{const i=el('i');i.style.flexGrow=n;i.className=c;return i};meter.hidden=!items.length;meter.replaceChildren(...(v?[bar(v,'v')]:[]),...(b?[bar(b,'b')]:[]));
+    free.textContent=[v?'Videos '+sizeOf(v):'',b?'Books and blogs '+sizeOf(b):'',room!=null?'About '+sizeOf(room)+' free for this app':''].filter(Boolean).join(' · ');
+    const seen=items.filter(i=>i.video?.seen&&i.video.state==='done');foot.replaceChildren();if(seen.length>1)foot.append(sure('Delete '+seen.length+' watched videos ('+sizeOf(seen.reduce((n,i)=>n+i.size,0))+')','ghost',async()=>{for(const i of seen)await dropVideo(i.id);items=items.filter(i=>!seen.includes(i))}));
+    list.replaceChildren(...items.map(i=>{const row=el('div',null,'store'),t=el('div');t.append(el('b',i.title),el('span',(i.video?'Video':'Book')+' · '+i.note,'sub'));const d=sure('Delete','del',async()=>{await(i.video?dropVideo(i.id):dropBook(i.id));items=items.filter(x=>x!==i)},i.book?.quotes?.length?'Delete with '+i.book.quotes.length+(i.book.quotes.length===1?' quote?':' quotes?'):'Sure?');d.setAttribute('aria-label','Delete '+i.title);row.append(t,el('span',sizeOf(i.size)||'0 KB','size'),d);return row}))};
+  /* Needs a second tap, and goes back to normal if none comes. */
+  const sure=(label,cls,act,ask='Tap again to delete')=>{const b=el('button',label,cls);let armed=0;b.onclick=async()=>{if(!armed){b.textContent=ask;b.classList.add('armed');armed=setTimeout(()=>{armed=0;b.textContent=label;b.classList.remove('armed')},4000);return}clearTimeout(armed);b.disabled=true;try{await act()}catch{toast('That could not be deleted.')}await draw();showLibrary()};return b};
+  await draw()}
+$('store').onclick=storageSheet;
 
 /* ---------- player ---------- */
 let pv=null,pvUrl='',trackUrls=[],lastSave=0;const V=$('movie');
