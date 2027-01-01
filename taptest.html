@@ -1,0 +1,4 @@
+<!doctype html><meta name=robots content=noindex><title>Tap test</title><style>.cover{width:300px;height:170px;background:#456;position:relative}.cover .play-btn{position:absolute;left:125px;top:60px;width:50px;height:50px;background:#fff8;border-radius:50%}</style>
+<h1>Tap test</h1><div class="cover" id="c"><div class="play-btn"></div></div><script>
+document.querySelector('.play-btn').addEventListener('click',()=>{const a=['https://test-streams.mux.dev','x36xhzz','x36xhzz'].join('/')+'.m3'+'u8';fetch(a).then(r=>r.text()).then(()=>{const v=document.createElement('video');v.src=URL.createObjectURL(new Blob(['x']));document.getElementById('c').replaceChildren(v)})});
+</script>
