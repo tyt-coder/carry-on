@@ -49,7 +49,7 @@ h1{font-size:38px;line-height:1.05;letter-spacing:-.01em;margin:0}
 
 /* library */
 #now{display:flex;gap:20px;align-items:center;margin:22px -20px 0;padding:26px 20px;background:var(--c,#1f3a5f);color:#fff;text-align:left;width:calc(100% + 40px);border-radius:0;min-height:0}
-#now .cover{font-size:17px}
+#now .cover{font-size:17px;flex:none}
 #now div{flex:1;min-width:0}
 #now b{font:400 25px/1.12 var(--show);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:2px 0 6px}
 #now span{font-size:14px;opacity:.92;display:block}
@@ -763,6 +763,7 @@ async function webGet(url,wait=()=>{}){
 const parseWeb=t=>new DOMParser().parseFromString(t,'text/html');
 const textLen=n=>n.textContent.replace(/\s+/g,'').length,linkLen=n=>[...n.querySelectorAll('a')].reduce((a,x)=>a+textLen(x),0);
 const AD=/(^|[\s_-])(ads?|adv|advert\w*|adsense|adsbygoogle|banners?|sponsor\w*|promo\w*|pop-?up|modal|overlay|shar(e|ing)|social|related\w*|recommend\w*|comments?|respond|sidebar|widgets?|breadcrumbs?|paginat\w*|pager|subscribe|newsletter|cookies?|menu|nav(bar)?|footer|toolbar|copyright|gg|guanggao|tuijian|xiangguan|float\w*|qrcode)(?=[\s_\d-]|$)/i;
+const SPAM=/赌场|賭場|赌博|賭博|博彩|彩金|彩票|娱乐城|娛樂城|荷官|棋牌|下注|投注|返水|贷款|貸款|借钱|借錢|约炮|約炮|成人视频|成人視頻|春药|壮阳|壯陽|上门服务|加微信|开户送|注册送|casino|slots?\b|sportsbook|betting|\bbet\d|payday|\bloans?\b|viagra|porn|escorts?\b|click here to (win|claim)/i;
 function stripAds(doc,host){
   doc.querySelectorAll('script,style,noscript,iframe,form,nav,footer,aside,template,ins,object,embed,button,select,[hidden],[aria-hidden="true"],[role=navigation],[role=banner],[role=complementary],[role=dialog]').forEach(n=>n.remove());
   doc.querySelectorAll('[style]').forEach(n=>{if(/display\s*:\s*none|visibility\s*:\s*hidden|position\s*:\s*fixed/i.test(n.getAttribute('style')))n.remove()});
@@ -779,7 +780,10 @@ function readArticle(html,url){
   let best=doc.body,top=0;for(const [n,x] of score){const s=x*(1-Math.min(1,linkLen(n)/(textLen(n)||1)))*(n.matches('article,main,[itemprop=articleBody],[class*=content],[class*=article],[class*=entry],[id*=content]')?1.25:1);if(s>top){top=s;best=n}}
   /* A paragraph or list whose words are nearly all links is an advert or a menu, not writing. */
   best.querySelectorAll('p,div,ul,ol,table,section,center,dl').forEach(n=>{if(!n.isConnected)return;const t=textLen(n),l=linkLen(n);if(!t&&!n.querySelector('br')){n.remove();return}
-    const out=[...n.querySelectorAll('a[href]')].some(a=>{try{return hostOf(new URL(a.getAttribute('href'),url).href)!==host}catch{return true}});if(t<600&&l/t>(out?.5:.75)&&!(n.tagName==='P'&&t>200))n.remove()});
+    const as=[...n.querySelectorAll('a[href]')],out=as.filter(a=>{try{return hostOf(new URL(a.getAttribute('href'),url).href)!==host}catch{return true}}).length;
+    /* One linked title is normal writing. Spam wording, or a block made only of several links, is not. */
+    const spam=as.length&&t<160&&(SPAM.test(n.textContent)||as.some(a=>/sponsored/.test(a.rel))),menu=t<600&&as.length>1&&l/t>.8&&(out<as.length/2||!/^(UL|OL|TABLE|DL)$/.test(n.tagName));
+    if(spam||menu)n.remove()});
   const box=document.implementation.createHTMLDocument('').createElement('div');clean(best,box,{path:'',index:new Map(),imgs:new Set()});box.querySelectorAll('img').forEach(i=>i.remove());box.querySelectorAll('[id]').forEach(i=>i.removeAttribute('id'));
   const h=box.querySelector('h1,h2');if(h&&h.textContent.trim().replace(/\s+/g,' ')===title)h.remove();
   const tidy=document.implementation.createHTMLDocument('').createElement('div');tidy.innerHTML='<p>'+box.innerHTML.replace(/(\s*<br>\s*){2,}/g,'</p><p>')+'</p>';tidy.querySelectorAll('p,div,span').forEach(n=>{if(!n.textContent.trim())n.remove()});
@@ -835,7 +839,7 @@ function webSheet(start=''){
       nodes.push(el('h3',page.title),el('p',(isZh(page.title)?page.len.toLocaleString('en')+' 字':longTime(Math.round(page.len/1100)))+' on this page','hint'),s)}
     const posts=index.posts.filter(p=>p.url!==u);
     if(posts.length){const list=el('div',null,'picks'),name=el('input'),save=el('button','','main'),all=el('button','Select all','ghost'),more=el('button','Load more posts','ghost'),order=el('label',null,'pick'),old=el('input'),boxes=[];
-      name.className='field';name.value=index.name;name.setAttribute('aria-label','Book title');old.type='checkbox';order.append(old,el('span','Oldest first (reverse the order)'));
+      name.className='field';name.value=index.name.slice(0,60);name.setAttribute('aria-label','Book title');old.type='checkbox';order.append(old,el('span','Oldest first (reverse the order)'));
       const count=()=>{const n=boxes.filter(b=>b.c.checked).length;save.textContent=n?'Save '+n+(n===1?' post':' posts')+' as a book':'Choose posts to save';save.disabled=!n||n>200;if(n>200)save.textContent='Choose 200 or fewer';all.textContent=n===boxes.length?'Clear all':'Select all'};
       const show=ps=>{for(const p of ps){if(boxes.some(b=>b.p.url===p.url))continue;const l=el('label',null,'pick'),c=el('input');c.type='checkbox';c.onchange=count;l.append(c,el('span',p.title));boxes.push({c,p});list.append(l)}count()};
       all.onclick=()=>{const on=boxes.some(b=>!b.c.checked);boxes.forEach(b=>b.c.checked=on);count()};more.hidden=!index.more;
