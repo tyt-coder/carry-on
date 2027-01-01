@@ -2,14 +2,18 @@
 
 A personal ebook reader for the iPhone Home Screen that works offline.
 
-- **Discover:** 215 free books, in English and Chinese, suggested by mood, reading time and what you have read, quoted or dismissed. This is worked out on the phone; nothing is sent anywhere.
+- **Discover:** 265 picks in English and Chinese, suggested by mood, reading time and what you have read, quoted or dismissed. This is worked out on the phone; nothing is sent anywhere.
+- **Not the usual:** modern novels released free by their authors, SCP Foundation stories (English and 中文), the Backrooms, the Wanderers' Library, true-story collections, city guides and world reporting.
 - **中文:** 88 Chinese books: classics, modern writers, poetry, and world classics in Chinese translation (林紓, 魯迅, 朱生豪, 嚴復 and others). Every Chinese book can be read in 简体 or 繁體.
 - **Get:** 168 books are stored in this repository, so they always work. The other 47 are fetched from Chinese Wikisource.
-- **Search online:** starts by itself as you type, and searches four free libraries (over 500,000 books), with a button for more results. Simplified searches also find traditional titles. You can also paste a Gutenberg, Internet Archive or Wikisource link.
+- **Search online:** starts by itself as you type, and searches these free libraries, with a button for more results. Simplified searches also find traditional titles. You can also paste a Gutenberg, Internet Archive or Wikisource link.
 - **Browse the full libraries:** topics at the bottom of Discover open whole collections, such as 明清小说, 武侠小说, 中医, science fiction or cooking. Edit `TOPICS` in `index.html` to change them.
 
   | Source | What it has | How the app reads it |
   |---|---|---|
+  | SCP, Backrooms, Wanderers' Library | Community horror and fantasy, CC BY-SA 3.0 | The Crom story index |
+  | Wikivoyage, Wikipedia | Travel guides and long articles, CC BY-SA 4.0 | Their public APIs |
+  | Global Voices | Reporting by local writers, CC BY 3.0 | Its public API |
   | Standard Ebooks | Proofread English classics | GitHub |
   | Project Gutenberg | Tens of thousands of classics | The Internet Archive's copy; Gutenberg's own site blocks apps |
   | Internet Archive | Library scans from before 1930 | Its public search and download service |
@@ -27,7 +31,7 @@ A personal ebook reader for the iPhone Home Screen that works offline.
 ## Files
 
 - `index.html` is the whole app. `sw.js` keeps it available offline; raise the number in `CACHE` when changing it.
-- To add a source, add an entry to `SOURCES` in `index.html`. The site must allow downloads from other websites (CORS) and offer books that are free to share.
+- To add a source, add an entry to `SOURCES` in `index.html`. The site must allow downloads from other websites (CORS) and offer books that are free to share. The Internet Archive's general "Creative Commons" listing is not used, because many items there are mislabelled; modern books from it are picked one by one.
 - `catalog.json`, `books/` and `covers/` are made by `tools/build_books.py` (English), then `tools/build_chinese.py` (Chinese).
 - `simplified.json` and `traditional.json` are the script conversion tables, from [OpenCC](https://github.com/BYVoid/OpenCC) (Apache 2.0).
 - `young-serif.woff` is the Young Serif font (see `font-licence.txt`).

@@ -100,7 +100,7 @@ input[type=search]{width:100%;min-height:50px;padding:0 16px 0 48px;border:1px s
 .find .cover{font-size:11px}.find .meta{min-width:0;flex:1}.find b{display:block;font-size:17px;line-height:1.25}.find p{margin:5px 0 0;font-size:15px}.find .acts{margin-top:12px}
 .sub{color:var(--soft);font-size:14px}
 #net h2,.topics h2{font-size:23px;margin:30px 0 0}#net h2+.hint,.topics h2+.hint{margin-top:4px}
-.cloud{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.cloud .ghost{border-color:var(--line);background:var(--tint)}
+.topics h3{font-size:19px;margin:24px 0 0}.cloud{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.cloud .ghost{border-color:var(--line);background:var(--tint)}
 #wsel{border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 10px;margin-left:8px;background:var(--bg)}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:2;display:flex;justify-content:center;background:var(--panel);border-top:1px solid var(--line);padding:6px 0 calc(6px + var(--end))}
 nav.tabs button{width:50%;max-width:220px;color:var(--soft);font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -342,7 +342,7 @@ function drawn(b){const zh=isZh(b.title),c=el('div',null,'cover '+(zh?'cloth':'p
 let coverUrls=[];
 function coverOf(b){let src=b.art;
   if(b.cover?.data){src=URL.createObjectURL(new Blob([b.cover.data],{type:b.cover.type}));coverUrls.push(src)}
-  else if(!src&&b.lang==='en')src='covers/'+b.id+'.jpg';
+  else if(!src&&b.lang==='en'&&!b.src)src='covers/'+b.id+'.jpg';
   if(!src)return drawn(b);
   const c=el('img',null,'cover');c.alt='';c.loading='lazy';c.src=src;c.onerror=()=>c.replaceWith(drawn(b));return c}
 function tile(b,sub,open,pct){const t=el('button',null,'tile');t.append(coverOf(b),el('b',T(b.title)));if(sub)t.append(el('span',T(sub)));
@@ -495,7 +495,7 @@ const WPM=230,STOP=new Set('the a an and or of in on to his her he she they it i
 const MOODS={Any:()=>true,Gripping:b=>/Mystery|Adventure|Horror|Science Fiction/.test(b.genres),Funny:b=>/Comedy|Satire/.test(b.genres),Romantic:b=>/Romance/.test(b.genres)||/love stories|courtship/i.test(b.subjects),Thoughtful:b=>/Philosophy|Spirituality/.test(b.genres),'True stories':b=>/Autobiography|Memoir|Travel|Nonfiction|History/.test(b.genres),Eerie:b=>/Horror/.test(b.genres),Poetry:b=>/Poetry/.test(b.genres),'Short pieces':b=>/Shorts|Poetry|Essays/.test(b.genres)};
 const TIMES={'Any length':[0,1e9],'Under 3 hours':[0,3],'3–7 hours':[3,7],'7–14 hours':[7,14],'Over 14 hours':[14,1e9]};
 const LANG={All:()=>true,'中文':b=>b.lang==='zh',English:b=>b.lang==='en'};
-const STARTERS=['arthur-conan-doyle_the-adventures-of-sherlock-holmes','ws:zh:死魂靈','zh-25192','jules-verne_around-the-world-in-eighty-days_george-makepeace-towle','zh-23962','marcus-aurelius_meditations_george-long','ws:zh:呼蘭河傳','jerome-k-jerome_three-men-in-a-boat','zh-27166','h-g-wells_the-time-machine','ws:zh:巴黎茶花女遺事','jane-austen_pride-and-prejudice','zh-tang300','f-scott-fitzgerald_the-great-gatsby','zh-25401'];
+const FRESH=new Set(['new','weird','true','city']),STARTERS=['new-blindsight','weird-cn-1','true-mysteries','weird-scp-1','new-stranger','true-zh-places','weird-back-1','new-makers','true-heists','weird-cnf-1','new-pirate','ws:zh:呼蘭河傳','new-little','weird-lib-1'];
 let catalog=null,idf,mood='Any',time='Any length',lang='All',shelf=[],taste={no:[]};
 try{taste=Object.assign(taste,JSON.parse(localStorage.getItem('carry-on-taste')||'{}'));const l=localStorage.getItem('carry-on-lang');if(LANG[l])lang=l}catch{}
 const saveTaste=()=>{try{localStorage.setItem('carry-on-taste',JSON.stringify(taste))}catch{}};
@@ -518,7 +518,7 @@ function rank(){
   for(const id of taste.no){const b=by.get(id);if(b)votes.push({v:b.v,w:-.7})}
   const have=new Set(votes.map(v=>v.id).filter(Boolean)),[lo,hi]=TIMES[time];
   const out=catalog.filter(b=>!have.has(b.id)&&!taste.no.includes(b.id)&&LANG[lang](b)&&MOODS[mood](b)&&b.hours>=lo&&b.hours<hi).map(b=>{
-    const st=STARTERS.indexOf(b.id);let score=st<0?0:.12-.01*st,best=null,top=0;
+    const st=STARTERS.indexOf(b.id);let score=st<0?0:.3-.01*st;if(FRESH.has(b.section))score+=.06;let best=null,top=0;
     for(const v of votes){let sim=0;for(const k in v.v)if(b.v[k])sim+=v.v[k]*b.v[k];const x=sim*v.w;score+=x;if(v.w>0&&x>top){top=x;best=v}}
     return {b,score,best:top>.04?best:null}}).sort((x,y)=>y.score-x.score);
   const seen={},first=[],rest=[];for(const x of out){seen[x.b.author]=(seen[x.b.author]||0)+1;(seen[x.b.author]>1?rest:first).push(x)}
@@ -536,7 +536,7 @@ function getButton(b,get){const have=shelf.find(s=>s.cat===b.id),x=el('button',h
     try{await get(b,p=>x.textContent=p);await refresh();x.textContent='Read';toast('“'+T(b.title)+'” is on this device')}
     catch(e){x.textContent='Try again';toast(e.name==='QuotaExceededError'?'Not enough storage on this phone.':navigator.onLine?(/^(This|That) /.test(e.message)?e.message:'That book could not be downloaded.'):'You are offline. Connect to get new books.')}busy=false};return x}
 async function getBundled(b,say){
-  if(b.page)return SOURCES.Wikisource.get({...b,lang:'zh'},say);
+  if(b.src)return SOURCES[b.src].get(b,say);if(b.page)return SOURCES.Wikisource.get({...b,lang:'zh'},say);
   if(b.json){const r=await fetch(b.json);if(!r.ok)throw Error();const d=await r.json();
     return store({...d,images:{},cover:b.art?{data:Uint8Array.from(atob(b.art.split(',')[1]),x=>x.charCodeAt(0)).buffer,type:'image/jpeg'}:null},{cat:b.id})}
   const r=await fetch('books/'+b.id+'.epub');if(!r.ok)throw Error();const buf=await r.arrayBuffer(),d=await readEpub(buf,b.title);
@@ -545,7 +545,7 @@ function row(b,note,get=getBundled){const li=el('li'),m=el('div',null,'meta'),ac
   m.append(el('b',T(b.title)));if(b.en)m.append(el('div',b.en,'sub'));m.append(el('div',[byline(b),b.extra,b.words&&length(b.hours)].filter(Boolean).join(' · '),'sub'));if(b.summary)m.append(el('p',T(b.summary)));
   acts.append(getButton(b,get));m.append(acts);li.append(coverOf(b),m);return li}
 function details(b,note){const w=el('div',null,'about'),m=el('div'),acts=el('div',null,'acts'),no=el('button','Not for me','ghost');m.style.minWidth=0;
-  m.append(el('h3',T(b.title)));if(b.en)m.append(el('p',b.en));m.append(el('p',byline(b),'sub'),el('p',length(b.hours)+(b.page?' · from Wikisource':''),'sub'));w.append(coverOf(b),m);
+  m.append(el('h3',T(b.title)));if(b.en)m.append(el('p',b.en));m.append(el('p',byline(b),'sub'),el('p',length(b.hours)+(b.src?' · from '+b.src:b.page?' · from Wikisource':''),'sub'));w.append(coverOf(b),m);
   no.onclick=()=>{taste.no.push(b.id);saveTaste();$('dlg').close();draw();toast('You will see fewer books like this.')};acts.append(getButton(b,getBundled),no);
   const more=b.about&&b.about!==b.summary?[el('p',T(b.about),'hint')]:[];if(more[0])more[0].style.cssText='font-size:15px;margin-top:18px';
   sheet('About this book',w,el('p',T(b.summary),'lead'),acts,...(note?[Object.assign(el('p',note,'hint'),{style:'margin-top:14px'})]:[]),...more)}
@@ -568,8 +568,9 @@ function draw(){
   const rest=all.slice(1),S=t=>prefs.hans?simple(t):t,sec=k=>rest.filter(x=>x.b.section===k);
   if(filtered){addShelf('Matches',rest);const g=el('ul',null,'grid');g.style.marginTop='8px';g.append(...rest.slice(14,60).map(x=>{const li=el('li');li.append(small(x));return li}));$('shelves').append(g)}
   else{addShelf(shelf.length?'For you':'Good to start with',rest.slice(0,14));
+    addShelf('Modern, and free to share',sec('new'),'Novels their authors released for free');addShelf(lang==='中文'?'诡异故事':'Weird fiction',sec('weird'),'SCP Foundation, the Backrooms and more');addShelf(lang==='中文'?'真事比小说离奇':'True stories, hard to believe',sec('true'),'Heists, spies, impostors and mysteries');addShelf(lang==='中文'?'城市指南':'City guides',sec('city'),'Full travel guides to read offline');
     addShelf(S('世界名著中譯'),sec('world'),'World classics in Chinese');addShelf(S('現代名家'),sec('modern'),'Modern Chinese writers');addShelf(S('中國古典'),sec('classic'),'Chinese classics');addShelf(S('詩詞'),sec('poetry'),'Chinese poetry');
-    const en=rest.filter(x=>x.b.lang==='en');addShelf('Short enough for one flight',en.filter(x=>x.b.hours<4));addShelf('Gripping',en.filter(x=>MOODS.Gripping(x.b)));addShelf('Funny',en.filter(x=>MOODS.Funny(x.b)));addShelf('True stories',en.filter(x=>MOODS['True stories'](x.b)));addShelf('Big ideas',en.filter(x=>MOODS.Thoughtful(x.b)))}
+    const en=rest.filter(x=>x.b.lang==='en'&&!x.b.src);addShelf('Short enough for one flight',en.filter(x=>x.b.hours<4));addShelf('Gripping',en.filter(x=>MOODS.Gripping(x.b)));addShelf('Funny',en.filter(x=>MOODS.Funny(x.b)));addShelf('True stories',en.filter(x=>MOODS['True stories'](x.b)));addShelf('Big ideas',en.filter(x=>MOODS.Thoughtful(x.b)))}
   if(!filtered)drawTopics();
   if(taste.no.length){const u=el('button','Bring back '+taste.no.length+' dismissed','ghost');u.style.marginTop='24px';u.onclick=()=>{taste.no=[];saveTaste();draw()};$('shelves').append(u)}}
 async function showDiscover(){try{await Promise.all([refresh(),loadCatalog(),loadScript()]);search()}catch{$('pick').replaceChildren(el('p','The book list could not be loaded. Connect to the internet and open Discover again.'))}}
@@ -642,7 +643,7 @@ function trimGutenberg(buf){let s;try{s=new TextDecoder('utf-8',{fatal:true}).de
   const a=/^.*\*\*\* ?START OF TH.*$/mi.exec(s),z=/^.*(\*\*\* ?END OF TH|End of (the )?Project Gutenberg).*$/mi.exec(s);
   return new TextEncoder().encode(s.slice(a?a.index+a[0].length:0,z&&z.index>(a?.index||0)?z.index:undefined)).buffer}
 
-const wiki=(lang,p)=>getJson('https://'+lang+'.wikisource.org/w/api.php?format=json&formatversion=2&origin=*&'+new URLSearchParams(p));
+const wiki=(lang,p)=>getJson('https://'+(lang.includes('.')?lang:lang+'.wikisource.org')+'/w/api.php?format=json&formatversion=2&origin=*&'+new URLSearchParams(p));
 const WIKI_JUNK='style,script,.noprint,.ws-noexport,.mw-editsection,.wst-header,.ws-header,.headertemplate,#headerContainer,#headertemplate,.licenseContainer,.licensetpl,.navbox,.toc,#toc,.metadata,.mw-empty-elt,.pagenum,.ws-pagenum,.reference-text .mw-cite-backlink';
 async function wikiPage(lang,page){
   const p=(await wiki(lang,{action:'parse',page,prop:'text|displaytitle',redirects:1,disableeditsection:1})).parse;if(!p)throw Error('That entry could not be read.');
@@ -662,7 +663,7 @@ const SOURCES={
     get:getRemote},
   'Project Gutenberg':{note:'Tens of thousands of classics, from the Internet Archive’s copy',
     search:(q,page)=>iaSearch(q,'collection:gutenberg','pg',page),
-    async get(b,say){const fs=(await iaFiles(b)).filter(f=>/^[^/]+\.txt$/i.test(f.name)&&!/readme/i.test(f.name)),rate=f=>/-0\.txt$/.test(f.name)?3:/-8\.txt$/.test(f.name)?2:1,f=fs.sort((x,y)=>rate(y)-rate(x)||y.size-x.size)[0];
+    async get(b,say){const fs=(await iaFiles(b)).filter(f=>/^[^/]+\.txt$/i.test(f.name)&&!/readme|_meta\.txt$/i.test(f.name)),rate=f=>/-0\.txt$/.test(f.name)?3:/-8\.txt$/.test(f.name)?2:1,f=fs.sort((x,y)=>rate(y)-rate(x)||y.size-x.size)[0];
       if(!f)throw Error('This one has no readable text (it may be audio or images).');return keep(b,readTxt(trimGutenberg(await iaGrab(b,f,say)),b.title),IA+'details/'+b.item)}},
   'Internet Archive':{note:'Scans from before 1930, read by machine, so expect some errors',
     search:(q,page)=>iaSearch(q,SCANS,'ia',page),
@@ -686,10 +687,68 @@ const SOURCES={
       if(all.reduce((n,c)=>n+c.len,0)<300)throw Error('That entry is only an index page. Try another result.');
       return keep(b,{images:{},cover:null,start:0,chapters:all.map(c=>({html:c.html,len:c.len+1})),toc:all.map((c,i)=>({label:c.label,ch:i}))},'https://'+b.lang+'.wikisource.org/wiki/'+encodeURIComponent(b.page))}}};
 
+/* ---------- SCP, Backrooms and Wanderers' Library: openly licensed stories, read through Crom ---------- */
+const STORY={scp:['http://scp-wiki.wikidot.com','SCP Foundation'],cn:['http://scp-wiki-cn.wikidot.com','SCP 基金会中文分部'],back:['http://backrooms-wiki.wikidot.com','The Backrooms'],lib:['http://wanderers-library.wikidot.com','The Wanderers’ Library']},VOL=14;
+async function crom(query,variables){let r;try{r=await fetch('https://api.crom.avn.sh/graphql',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({query,variables}),signal:AbortSignal.timeout?.(40000)})}catch{throw Error(navigator.onLine?'Not responding right now.':'You are offline.')}
+  if(r.status===429)throw Error('Busy. Wait a minute and try again.');const d=(await r.json().catch(()=>({}))).data;if(!d)throw Error('Not available right now.');return d}
+const storyPage=(site,tag,after,text)=>crom('query($b:String!,'+(tag?'$t:String!,':'')+'$a:ID){pages(first:'+VOL+',after:$a,sort:{key:RATING,order:DESC},filter:{url:{startsWith:$b},wikidotInfo:{'+(tag?'tags:{eq:$t},':'')+'rating:{gte:20}}}){pageInfo{hasNextPage endCursor}edges{node{url attributions{user{name}} wikidotInfo{title tags'+(text?' textContent':'')+'}}}}}',{b:STORY[site][0]+'/',...(tag&&{t:tag}),a:after||null}).then(d=>d.pages);
+const by=n=>[...new Set((n.attributions||[]).map(a=>a.user?.name).filter(Boolean))].join(', ')||'unknown author';
+function storyChapters(nodes){return nodes.filter(n=>!(n.wikidotInfo?.tags||[]).some(t=>/^(adult|成人内容|hub|中心页|admin|essential|指导)$/.test(t))&&!/front page|\bhub\b|^主页/i.test(n.wikidotInfo?.title||'')).map(n=>{const w=n.wikidotInfo,box=document.createElement('div');let t=(w?.textContent||'').split(/\n‡|\nCite this page as|\n引用此页面/)[0];
+    if(t.length<700)return null;box.append(el('h2',w.title));for(const l of t.split('\n'))if(l.trim())box.append(el('p',l.trim()));
+    const c=el('p','“'+w.title+'” by '+by(n)+', from '+n.url.replace('http:','https:')+'. Licensed CC BY-SA 3.0.');box.append(el('hr'),c);return {label:w.title,html:box.innerHTML,len:t.length}}).filter(Boolean)}
+const asBook=(chs,about)=>({images:{},cover:null,start:0,about,chapters:chs.map(c=>({html:c.html,len:c.len+1})),toc:chs.map((c,i)=>({label:c.label,ch:i}))});
+async function getStories(b,say){
+  let nodes;if(b.url)nodes=[(await crom('query($u:URL!){page(url:$u){url attributions{user{name}} wikidotInfo{title tags textContent}}}',{u:b.url})).page];
+  else{let at=b.after||null;for(let i=1;i<(b.vol||1)&&!b.after;i++){say('Finding…');at=(await storyPage(b.site,b.tag,at)).pageInfo.endCursor}say('Getting…');nodes=(await storyPage(b.site,b.tag,at,true)).edges.map(e=>e.node)}
+  const ch=storyChapters(nodes.filter(Boolean));if(!ch.length)throw Error('This one is mostly pictures or puzzles, so it does not work as text.');
+  return keep(b,asBook(ch,'Horror Science Fiction Shorts weird'),STORY[b.site][0])}
+const volumes=(site,tag,name)=>['Weird fiction',async at=>{let {n=1,after=null}=at||{};const items=[];let more=true;
+  for(let i=0;i<4&&more;i++){const p=await storyPage(site,tag,after),names=p.edges.map(e=>e.node.wikidotInfo.title);if(names.length)items.push({id:'st:'+site+':'+(tag||'all')+':'+n,site,tag,after,vol:after?0:1,title:name+(isZh(name)?' 第'+n+'辑':', Vol. '+n),author:STORY[site][1],summary:names.slice(0,4).join(' · ')+'…',extra:names.length+(isZh(name)?' 篇':' stories'),remote:true});after=p.pageInfo.endCursor;more=p.pageInfo.hasNextPage;n++}
+  return {total:null,items,next:more?{n,after}:null}}];
+
+/* ---------- Wikipedia long reads and Wikivoyage guides ---------- */
+const ARTICLE_JUNK=WIKI_JUNK+',.infobox,.reflist,.references,.sidebar,.hatnote,figure,.thumb,.gallery,sup.reference,.ambox,.sistersitebox,.portalbox,.navbox-styles,.noexcerpt,.mw-kartographer-maplink,.mw-kartographer-container,.pp_navlinks,.listing-metadata,.topbanner,#coordinates,.geo-nondefault,audio,math';
+const DROP_SECTION=/^(references|see also|external links|notes?|footnotes|further reading|bibliography|sources|citations|works cited|gallery|參考|参考|註|注|外部|参见|參見|相關條目|相关条目|延伸阅读|延伸閱讀|来源|來源|資料來源|脚注|腳註)/i;
+async function articleSections(host,title){const {title:name,doc}=await wikiPage(host,title);doc.querySelectorAll(ARTICLE_JUNK).forEach(n=>n.remove());if(/wikipedia/.test(host))doc.querySelectorAll('table').forEach(n=>n.remove());
+  const secs=[{label:name,box:document.createElement('div')}];for(const n of [...(doc.querySelector('.mw-parser-output')||doc.body).children]){const h=n.matches('h2')?n:n.matches('.mw-heading2')?n.querySelector('h2'):null;if(h)secs.push({label:h.textContent.trim(),box:document.createElement('div')});else secs.at(-1).box.append(n)}
+  return {name,secs:secs.filter((s,i)=>!i||!DROP_SECTION.test(s.label)).map(s=>{const out=document.implementation.createHTMLDocument('').createElement('div');clean(s.box,out,{path:'',index:new Map(),imgs:new Set()});out.querySelectorAll('img').forEach(x=>x.remove());return {label:s.label,html:out.innerHTML,len:out.textContent.trim().length}}).filter(s=>s.len>60)}}
+const credit=(host,t)=>'<hr><p>From “'+esc(t)+'” at '+host+', by its contributors. Licensed CC BY-SA 4.0.</p>';
+async function getArticle(b,say){
+  const host=b.host,ch=[],add=(r,one)=>{if(one){const html='<h2>'+esc(r.name)+'</h2>'+r.secs.map((s,i)=>(i?'<h3>'+esc(s.label)+'</h3>':'')+s.html).join('')+credit(host,r.name);ch.push({label:r.name,html,len:r.secs.reduce((n,s)=>n+s.len,0)})}
+    else{r.secs.forEach(s=>ch.push({label:s.label,html:'<h2>'+esc(s.label)+'</h2>'+s.html,len:s.len}));if(ch.length)ch.at(-1).html+=credit(host,r.name)}};
+  if(b.list){let names=b.list;if(b.translate){const r=await wiki('en.wikipedia.org',{action:'query',titles:names.join('|'),prop:'langlinks',lllang:b.translate,lllimit:500,redirects:1}),map=new Map();for(const p of r.query?.pages||[])if(p.langlinks?.[0])map.set(p.title,p.langlinks[0].title);
+      const alias=new Map([...(r.query?.normalized||[]),...(r.query?.redirects||[])].map(x=>[x.from,x.to]));names=names.map(n=>{let k=n;for(let i=0;i<3&&alias.has(k);i++)k=alias.get(k);return map.get(k)}).filter(Boolean)}
+    let i=0;for(const n of names){say(Math.round(++i/names.length*100)+'%');try{add(await articleSections(host,n),true)}catch(e){if(!/could not be read/.test(e.message))throw e}}}
+  else{const r=await articleSections(host,b.page);add(r,false);
+    if(/wikivoyage/.test(host)){const l=(await wiki(host,{action:'query',list:'allpages',apprefix:r.name+'/',aplimit:20,apfilterredir:'nonredirects'})).query?.allpages||[];let i=0;for(const p of l){say(Math.round(++i/l.length*100)+'%');try{const d=await articleSections(host,p.title);d.name=p.title.slice(r.name.length+1);add(d,true)}catch{}}}}
+  if(!ch.some(c=>c.len>200))throw Error('That entry has no readable text.');
+  return keep(b,asBook(ch,(b.genres||[]).join(' ')),'https://'+host+'/wiki/'+encodeURIComponent(b.page||b.title))}
+const articleSearch=(site,kind)=>async(q,page=0)=>{const l=/[\u4e00-\u9fff]/.test(q)?'zh':'en',host=l+'.'+site+'.org',r=await wiki(host,{action:'query',list:'search',srsearch:q,srnamespace:0,srlimit:kind==='voy'?10:12,sroffset:page});
+  return {total:null,next:r.continue?.sroffset||null,items:(r.query?.search||[]).filter(x=>x.size>2500).map(x=>({id:kind+':'+l+':'+x.title,host,page:x.title,title:x.title,author:kind==='voy'?'Wikivoyage':'Wikipedia',extra:x.wordcount?(l==='zh'?x.wordcount.toLocaleString('en')+' 字':length(x.wordcount/WPM/60)):'',remote:true}))}};
+
+/* ---------- Global Voices: reporting from around the world, twelve stories to an issue ---------- */
+const voices=(host,name)=>['Global Voices',async(at=1)=>{let r;try{r=await fetch('https://'+host+'/wp-json/wp/v2/posts?per_page=36&page='+at+'&_fields=id,title,date')}catch{throw Error('Not responding right now.')}if(!r.ok)throw Error('Not available right now.');
+  const posts=await r.json(),text=h=>new DOMParser().parseFromString(h,'text/html').body.textContent,items=[];for(let i=0;i<posts.length;i+=12){const p=posts.slice(i,i+12);items.push({id:'gv:'+host+':'+p[0].id,host,ids:p.map(x=>x.id),title:name+' · '+p[0].date.slice(0,7)+' #'+((at-1)*3+i/12+1),author:'Global Voices',summary:p.slice(0,3).map(x=>text(x.title.rendered)).join(' · ')+'…',extra:p.length+' stories',remote:true})}
+  return {total:null,items,next:at<+(r.headers.get('x-wp-totalpages')||at+(posts.length===36?1:0))?at+1:null}}];
+async function getVoices(b){const r=await fetch('https://'+b.host+'/wp-json/wp/v2/posts?per_page=12&include='+b.ids.join(',')+'&_fields=title,date,link,content');if(!r.ok)throw Error();
+  const ch=(await r.json()).map(p=>{const d=new DOMParser().parseFromString(p.content.rendered,'text/html'),out=document.implementation.createHTMLDocument('').createElement('div'),t=new DOMParser().parseFromString(p.title.rendered,'text/html').body.textContent;d.querySelectorAll('figure,script,style,.wp-caption,.notes').forEach(n=>n.remove());clean(d.body,out,{path:'',index:new Map(),imgs:new Set()});out.querySelectorAll('img').forEach(x=>x.remove());
+    return {label:t,html:'<h2>'+esc(t)+'</h2><p>'+p.date.slice(0,10)+'</p>'+out.innerHTML+'<hr><p>Originally published at '+esc(p.link)+'. Licensed CC BY 3.0.</p>',len:out.textContent.length}}).filter(c=>c.len>300);
+  if(!ch.length)throw Error('That issue has no readable text.');return keep(b,asBook(ch,'Travel History Nonfiction Essays'),'https://'+b.host)}
+
+Object.assign(SOURCES,{
+  'Weird fiction':{note:'SCP Foundation, Backrooms and Wanderers’ Library. Expect horror',
+    async search(q){const zh=/[\u4e00-\u9fff]/.test(q),sites=zh?['cn']:['scp','back','lib'],d=await crom('query($q:String!,$b:[String!]){searchPages(query:$q,filter:{anyBaseUrl:$b}){url attributions{user{name}} wikidotInfo{title rating tags}}}',{q:zh?simple(q):q,b:sites.map(s=>STORY[s][0])});
+      return {total:null,next:null,items:(d.searchPages||[]).filter(n=>n.wikidotInfo&&!/:/.test(n.url.slice(7))).map(n=>({id:'st:'+n.url,url:n.url,site:Object.keys(STORY).find(k=>n.url.startsWith(STORY[k][0])),title:n.wikidotInfo.title,author:by(n),remote:true}))}},get:getStories},
+  Wikivoyage:{note:'Travel guides to keep offline',search:articleSearch('wikivoyage','voy'),get:getArticle},
+  Wikipedia:{note:'Long articles, laid out as short books',search:articleSearch('wikipedia','wp'),get:getArticle},
+  'Global Voices':{note:'Stories from local reporters around the world',browse:true,get:getVoices}});
+
 /* A pasted link to a book page on one of these sites goes straight to that book. */
 function fromLink(q){let m;
   if(m=/archive\.org\/details\/([\w.-]+)/.exec(q))return ['Internet Archive',{id:'ia:'+m[1],item:m[1],title:m[1],author:'',remote:true}];
   if(m=/([a-z-]{2,12})\.(?:m\.)?wikisource\.org\/wiki\/([^?#\s]+)/.exec(q)){let t;try{t=decodeURIComponent(m[2]).replace(/_/g,' ')}catch{return null}return ['Wikisource',{id:'ws:'+m[1]+':'+t,page:t,lang:m[1],title:t,author:'',extra:LANGS[m[1]]||m[1],remote:true}]}
+  if(m=/([a-z-]{2,12}\.(wikipedia|wikivoyage)\.org)\/wiki\/([^?#\s]+)/.exec(q.replace('.m.','.'))){let t;try{t=decodeURIComponent(m[3]).replace(/_/g,' ')}catch{return null}return [m[2]==='wikipedia'?'Wikipedia':'Wikivoyage',{id:m[2]+':'+m[1]+':'+t,host:m[1],page:t,title:t,author:m[2]==='wikipedia'?'Wikipedia':'Wikivoyage',remote:true}]}
+  if(m=/((scp-wiki(?:-cn)?|backrooms-wiki|wanderers-library)\.wikidot\.com\/[^?#\s]+)/.exec(q)){const url='http://'+m[1];return ['Weird fiction',{id:'st:'+url,url,site:Object.keys(STORY).find(k=>url.startsWith(STORY[k][0]+'/')),title:url.split('/').pop(),author:'',remote:true}]}
   return null}
 /* Lists one page of results with a button for the next, for searches and for browsing. */
 async function pages(box,note,get,load){
@@ -703,8 +762,8 @@ let asked='',typing;
 async function online(){
   const q=$('q').value.trim();clearTimeout(typing);if(!q||!catalog)return;const b=$('online'),box=el('div');asked=q;$('web').replaceChildren(box);b.textContent='Searching…';
   const link=fromLink(q),gid=/gutenberg\.org\/(?:ebooks|files|cache\/epub)\/(\d+)/.exec(q),zh=/[\u4e00-\u9fff]/.test(q);
-  let names=link?[link[0]]:gid?['Project Gutenberg']:Object.keys(SOURCES).filter(n=>only==='All sources'||n===only);
-  if(zh&&names.length>1)names=['Project Gutenberg','Wikisource','Internet Archive'];
+  let names=link?[link[0]]:gid?['Project Gutenberg']:Object.keys(SOURCES).filter(n=>!SOURCES[n].browse&&(only==='All sources'||n===only));
+  if(zh&&names.length>1)names=['Weird fiction','Wikisource','Project Gutenberg','Wikivoyage','Wikipedia','Internet Archive'];else if(names.length>1)names=['Weird fiction','Project Gutenberg','Standard Ebooks','Wikivoyage','Wikipedia','Internet Archive'];
   const spots=names.map(n=>{const d=el('div');d.append(el('h2',n));box.append(d);return d});
   await Promise.all(names.map((n,i)=>pages(spots[i],SOURCES[n].note+'.',SOURCES[n].get,page=>link?{items:[link[1]]}:gid?iaList('collection:gutenberg AND identifier:*'+gid[1].padStart(5,'0')+'gut','pg'):SOURCES[n].search(q,page))));
   if(asked===q)b.textContent='Search online'}
@@ -714,12 +773,14 @@ $('online').onclick=()=>{$('q').blur();online()};$('q').onkeydown=e=>{if(e.key==
 const ZHG='collection:gutenberg AND language:(chi OR zh OR zho OR chinese)',gut=q=>['Project Gutenberg',p=>iaList('collection:gutenberg AND '+q,'pg',p)],subj=s=>gut('subject:"'+s+'"');
 const cats=(...names)=>['Wikisource',async at=>{let [n,c]=at||[0,''];const r=await wiki('zh',{action:'query',list:'categorymembers',cmtitle:'Category:'+names[n],cmnamespace:0,cmlimit:100,...(c?{cmcontinue:c}:{})}),seen=new Set((r.query?.categorymembers||[]).map(x=>x.title.split('/')[0]));
   const nc=r.continue?.cmcontinue;return {total:null,items:[...seen].map(t=>wikiBook(t,'zh')),next:nc?[n,nc]:n+1<names.length?[n+1,'']:null}}];
-const TOPICS={zh:{'古登堡全部中文書':gut('language:(chi OR zh OR zho OR chinese)'),'明清小說':cats('清朝小說','明朝小說','章回小說'),'武俠小說':cats('武俠小說'),'公案小說':cats('公案小說'),'志怪筆記':cats('志怪小說','筆記小說'),'魯迅作品':cats('魯迅'),'散文':cats('散文'),'詩詞集':cats('詩集','詞集'),'哲學':cats('哲學'),'史書':cats('二十四史','史部'),'諸子':cats('子部'),'道教典籍':cats('道教典籍'),'佛經':cats('佛經'),'中醫':cats('中醫','醫書'),'家訓蒙學':cats('家訓','蒙學'),'中文舊書掃描':['Internet Archive',p=>iaList(SCANS+' AND language:(chi OR zh OR zho OR chinese)','ia',p)]},
+const TOPICS={new:{'SCP tales':volumes('scp','tale','SCP Tales'),'SCP files':volumes('scp','scp','SCP Files'),'SCP 中文故事':volumes('cn','故事','SCP 中文故事'),'SCP 中文档案':volumes('cn','原创','SCP 中文档案'),'The Backrooms':volumes('back','level','The Backrooms'),'Wanderers’ Library':volumes('lib','','Wanderers’ Library'),'World reporting':voices('globalvoices.org','Global Voices'),'全球之声':voices('zhs.globalvoices.org','全球之声'),
+    'Philip K. Dick and friends':gut('(creator:"Dick, Philip" OR creator:"Philip K. Dick" OR creator:vonnegut OR creator:"Pohl, Frederik" OR creator:"Frederik Pohl" OR creator:"Leiber, Fritz" OR creator:"Sheckley, Robert" OR creator:"Harrison, Harry")'),'Cory Doctorow':gut('creator:doctorow'),'Time travel':subj('Time travel'),Horror:subj('Horror tales'),Pirates:subj('Pirates'),Witchcraft:subj('Witchcraft'),Swindlers:subj('Swindlers and swindling'),Murder:subj('Murder'),Fantasy:subj('Fantasy fiction'),Westerns:subj('Western stories')},
+  zh:{'古登堡全部中文書':gut('language:(chi OR zh OR zho OR chinese)'),'明清小說':cats('清朝小說','明朝小說','章回小說'),'武俠小說':cats('武俠小說'),'公案小說':cats('公案小說'),'志怪筆記':cats('志怪小說','筆記小說'),'魯迅作品':cats('魯迅'),'散文':cats('散文'),'詩詞集':cats('詩集','詞集'),'哲學':cats('哲學'),'史書':cats('二十四史','史部'),'諸子':cats('子部'),'道教典籍':cats('道教典籍'),'佛經':cats('佛經'),'中醫':cats('中醫','醫書'),'家訓蒙學':cats('家訓','蒙學'),'中文舊書掃描':['Internet Archive',p=>iaList(SCANS+' AND language:(chi OR zh OR zho OR chinese)','ia',p)]},
   en:{'All of Gutenberg':gut('language:(eng OR en OR english)'),'Science fiction':subj('Science fiction'),Detective:subj('Detective and mystery stories'),Adventure:subj('Adventure stories'),Romance:subj('Love stories'),'Short stories':subj('Short stories'),Ghosts:subj('Ghost stories'),'Fairy tales':subj('Fairy tales'),Humour:subj('Humor'),History:subj('History'),Travel:subj('Travel'),Biography:subj('Biography'),Philosophy:subj('Philosophy'),Psychology:subj('Psychology'),Poetry:subj('Poetry'),Cooking:subj('Cooking'),'Library scans':['Internet Archive',p=>iaList(SCANS,'ia',p)]}};
-function drawTopics(){if(window.claude)return;const wrap=el('div');wrap.append(el('h2','Browse the full libraries'),el('p','Over 500,000 free books to download. Needs a connection.','hint'));wrap.className='topics';
-  for(const k of lang==='English'?['en']:lang==='中文'?['zh']:['zh','en']){const g=el('div',null,'cloud');for(const [name,[src,load]] of Object.entries(TOPICS[k])){const b=el('button',T(name),'ghost');b.onclick=()=>{const box=el('div');sheet(T(name),box);pages(box,SOURCES[src].note+'.',SOURCES[src].get,load)};g.append(b)}wrap.append(g)}
+function drawTopics(){if(window.claude)return;const wrap=el('div');wrap.append(el('h2','Browse the full libraries'),el('p','Hundreds of thousands of free books and stories. Needs a connection.','hint'));wrap.className='topics';
+  for(const k of lang==='English'?['new','en']:['new','zh',...(lang==='中文'?[]:['en'])]){wrap.append(el('h3',{new:'Not the usual',zh:T('中文書庫'),en:'Classic shelves'}[k]));const g=el('div',null,'cloud');for(const [name,[src,load]] of Object.entries(TOPICS[k])){if(k==='new'&&(lang==='中文'?!isZh(name):lang==='English'&&isZh(name)))continue;const b=el('button',T(name),'ghost');b.onclick=()=>{const box=el('div');sheet(T(name),box);pages(box,SOURCES[src].note+'.',SOURCES[src].get,load)};g.append(b)}wrap.append(g)}
   $('shelves').append(wrap)}
-function sourceBar(){chips('srcs',{'All sources':1,...SOURCES},only,k=>{only=k;sourceBar();online()},true);
+function sourceBar(){chips('srcs',{'All sources':1,...Object.fromEntries(Object.entries(SOURCES).filter(([,x])=>!x.browse))},only,k=>{only=k;sourceBar();online()},true);
   $('wl').hidden=!/All|Wiki/.test(only)}
 $('wsel').append(...Object.keys(LANGS).map(k=>{const o=el('option',LANGS[k]);o.value=k;return o}));$('wsel').value=wlang;
 $('wsel').onchange=()=>{wlang=$('wsel').value;try{localStorage.setItem('carry-on-wiki',wlang)}catch{}};

@@ -194,6 +194,6 @@ PAGES = {'彷徨': '祝福|在酒樓上|幸福的家庭|肥皂|長明燈|示衆|
 for page, title, author, tr, by, en, g, summary, n, section, links in LIVE:
     catalog.append({'id': 'ws:zh:' + page, 'lang': 'zh', 'section': section, 'title': title, 'en': en, 'author': author, 'translator': tr, 'by': by, 'genres': g.split(','), 'subjects': [], 'summary': summary, 'about': '', 'words': int(n), 'ease': 50, 'page': page, 'links': int(links or 0), **({'pages': PAGES[page]} if page in PAGES else {})})
 path = ROOT / 'catalog.json'
-english = [b for b in json.loads(path.read_text('utf-8')) if b.get('lang') != 'zh']
+english = [b for b in json.loads(path.read_text('utf-8')) if b.get('lang') != 'zh' or b.get('src')]
 path.write_text(json.dumps(english + catalog, ensure_ascii=False, indent=0), 'utf-8')
 print(len(english), 'English,', len(catalog), 'Chinese')
