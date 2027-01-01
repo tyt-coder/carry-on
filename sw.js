@@ -1,6 +1,6 @@
 // Keeps the app itself on the phone so it opens in airplane mode.
 // Downloaded books live in the browser database, so they are not cached twice here.
-const CACHE = 'carry-on-reader-v2';
+const CACHE = 'carry-on-reader-v3';
 const FILES = ['./', 'index.html', 'icon.png', 'catalog.json'];
 
 self.addEventListener('install', e =>

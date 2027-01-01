@@ -52,7 +52,7 @@ h1{font-size:30px;letter-spacing:-.02em;margin:0}
 #page p{margin:0 0 .9em}
 #page img{max-width:100%;max-height:85vh;height:auto;display:block;margin:1em auto}
 #page pre{white-space:pre-wrap}#page table{display:block;overflow-x:auto}
-#page a{color:var(--accent)}
+#page a[href]{color:var(--accent)}
 #save{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom));z-index:3;box-shadow:0 3px 14px #0004}
 dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:640px;max-height:82vh;background:var(--panel);color:var(--ink);border-radius:18px 18px 0 0}
 dialog::backdrop{background:#0007}
@@ -92,6 +92,7 @@ input:focus-visible{outline:3px solid var(--accent)}
 .acts .no{border:1px solid currentColor;padding:0 14px}
 .sub{color:var(--soft);font-size:14px}#pick .sub{color:inherit;opacity:.88}
 [data-theme=dark] #page img{background:#e9eef0;border-radius:4px}
+select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px;margin-left:6px}
 </style>
 </head>
 <body>
@@ -105,7 +106,7 @@ input:focus-visible{outline:3px solid var(--accent)}
 
 <section id="discover" hidden>
   <h1>Discover</h1>
-  <input id="q" type="search" placeholder="Title, author or subject" aria-label="Search books" autocomplete="off">
+  <input id="q" type="search" placeholder="Title, author, subject or link" aria-label="Search books" autocomplete="off">
   <div id="suggest">
     <div class="chips" id="moods" role="group" aria-label="Mood"></div>
     <div class="chips" id="times" role="group" aria-label="Reading time"></div>
@@ -115,11 +116,13 @@ input:focus-visible{outline:3px solid var(--accent)}
   </div>
   <div id="results" hidden>
     <ul class="find" id="hits"></ul>
+    <div id="net"><h2>Search online</h2>
+    <div class="chips" id="srcs" role="group" aria-label="Source"></div>
+    <label class="hint" id="wl">Wikisource language <select id="wsel"></select></label>
     <div class="acts"><button class="main" id="online">Search online</button></div>
-    <p class="hint" id="onlinenote">Searches the full Standard Ebooks collection on GitHub.</p>
-    <ul class="find" id="web"></ul>
+    <div id="web"></div></div>
   </div>
-  <p class="hint" style="margin-top:28px">Free editions from Standard Ebooks. They are public domain in the United States; rules elsewhere can differ.</p>
+  <p class="hint" style="margin-top:28px">Built-in books are Standard Ebooks editions. Books here are free and generally public domain in the United States; rules elsewhere can differ.</p>
 </section>
 <nav class="tabs" id="tabs"><button id="tabL" aria-current="page">Library</button><button id="tabD">Discover</button></nav>
 
@@ -231,9 +234,9 @@ function readTxt(buf,name){
   let s;try{s=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch{s=new TextDecoder('windows-1252').decode(buf)}
   const paras=s.replace(/\r\n?/g,'\n').split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean),parts=[];let cur=null;
   for(const p of paras){
-    const head=p.length<90&&/^(chapter|part|book|prologue|epilogue)\b/i.test(p);
+    const head=p.length<90&&(/^(chapter|part|book|prologue|epilogue|preface|introduction|adventure|letter|canto|act|volume|stave|section)\b[^a-z]*([ivxlcd\d]+\b|$|[.:—-])/i.test(p)||/^[IVXLC]+\.?(\s+[A-Z][^.]*\.?)?$/.test(p));
     if(!cur||(head&&cur.len>400)||cur.len>30000){cur={label:head?p.replace(/\s+/g,' '):'Part '+(parts.length+1),box:document.createElement('div'),len:1};parts.push(cur)}
-    cur.box.append(el(head?'h2':'p',p.replace(/\n/g,' ')));cur.len+=p.length}
+    const ls=p.split('\n'),verse=!head&&ls.length>1&&ls.slice(0,-1).every(l=>l.trim().length<52),n=el(head?'h2':'p',verse?null:p.replace(/\s*\n\s*/g,' '));if(verse)ls.forEach((l,i)=>{if(i)n.append(el('br'));n.append(l.trim())});cur.box.append(n);cur.len+=p.length}
   if(!parts.length)throw Error('This text file is empty.');
   return {title:name,author:'',images:{},cover:null,chapters:parts.map(p=>({html:p.box.innerHTML,len:p.len})),toc:parts.map((p,i)=>({label:p.label,ch:i}))};
 }
@@ -270,6 +273,7 @@ function manage(s){
   }catch(e){if(e.name!=='AbortError')toast('The copy could not be saved.')}};
   x.onclick=()=>{const p=el('p','This also removes its saved quotes and reading position.'),y=el('button','Remove book','main');
     y.onclick=async()=>{await db(['books','state','files'],'readwrite',t=>{for(const n of ['books','state','files'])t.objectStore(n).delete(s.id)});$('dlg').close();showLibrary()};sheet('Remove “'+s.title+'”?',p,y)};
+  if(s.author){const m=el('button','Find more by '+s.author,'item');m.onclick=async()=>{$('dlg').close();tab('D');$('q').value=s.author;await loadCatalog().catch(()=>{});search();if(!window.claude)online()};nodes.push(m)}
   if(s.ext&&!window.claude)nodes.push(save);sheet(s.title,...nodes,x)}
 $('add').onclick=()=>$('file').click();
 $('file').onchange=async e=>{
@@ -393,16 +397,16 @@ function coverOf(b){const c=el('img',null,'cover');c.alt='';c.loading='lazy';c.s
 function getButton(b,get){const have=shelf.find(s=>s.cat===b.id),x=el('button',have?'Read':'Get','main');let busy=false;
   x.onclick=async()=>{const h=shelf.find(s=>s.cat===b.id);if(h)return openBook(h.id);if(busy)return;busy=true;x.textContent='Getting…';
     try{await get(b,p=>x.textContent=p);shelf=await db(['state'],'readonly',t=>t.objectStore('state').getAll());x.textContent='Read';toast('“'+b.title+'” is on this device')}
-    catch(e){x.textContent='Try again';toast(e.name==='QuotaExceededError'?'Not enough storage on this phone.':navigator.onLine?'That book could not be downloaded.':'You are offline. Connect to get new books.')}busy=false};return x}
+    catch(e){x.textContent='Try again';toast(e.name==='QuotaExceededError'?'Not enough storage on this phone.':navigator.onLine?(/^(This|That) /.test(e.message)?e.message:'That book could not be downloaded.'):'You are offline. Connect to get new books.')}busy=false};return x}
 async function getBundled(b){
   if(b.json){const r=await fetch(b.json);if(!r.ok)throw Error();const d=await r.json();
     const bytes=async u=>(await fetch(u)).arrayBuffer();return store({...d,images:{},cover:{data:await bytes('covers/'+b.id+'.jpg'),type:'image/jpeg'}},{cat:b.id})}
   const r=await fetch('books/'+b.id+'.epub');if(!r.ok)throw Error();const buf=await r.arrayBuffer();return store(await readEpub(buf,b.title),{file:buf,ext:'epub',cat:b.id})}
 function row(b,note,get=getBundled,no){const li=el('li'),m=el('div',null,'meta'),acts=el('div',null,'acts');
-  m.append(el('b',b.title),el('div',[b.author,b.words&&length(b.hours)].filter(Boolean).join(' · '),'sub'));if(b.summary)m.append(el('p',b.summary));if(note)m.append(el('div',note,'why'));
+  m.append(el('b',b.title),el('div',[b.author,b.extra,b.words&&length(b.hours)].filter(Boolean).join(' · '),'sub'));if(b.summary)m.append(el('p',b.summary));if(note)m.append(el('div',note,'why'));
   acts.append(getButton(b,get));if(no)acts.append(noButton(b));m.append(acts);li.append(b.remote?el('div',b.title[0],'cover'):coverOf(b),m);return li}
 function noButton(b){const x=el('button','Not for me','no');x.onclick=()=>{taste.no.push(b.id);saveTaste();draw()};return x}
-function chips(box,opts,now,pick){$(box).replaceChildren(...Object.keys(opts).map(k=>{const c=el('button',k);c.setAttribute('aria-pressed',k===now);c.onclick=()=>{const at=$(box).scrollLeft;pick(k);draw();$(box).scrollLeft=at};return c}))}
+function chips(box,opts,now,pick,own){$(box).replaceChildren(...Object.keys(opts).map(k=>{const c=el('button',k);c.setAttribute('aria-pressed',k===now);c.onclick=()=>{const at=$(box).scrollLeft;pick(k);if(!own)draw();$(box).scrollLeft=at};return c}))}
 function draw(){
   chips('moods',MOODS,mood,k=>mood=k);chips('times',TIMES,time,k=>time=k);
   const list=rank(),p=$('pick');$('more').replaceChildren();p.replaceChildren();
@@ -418,21 +422,10 @@ function search(){const q=$('q').value.trim();$('suggest').hidden=!!q;$('results
   const hits=catalog.map(b=>{const t=norm(b.title),a=norm(b.author),o=norm([b.genres,b.subjects,b.summary,b.about].join(' '));let n=0;
     for(const w of ts){const s=t.includes(w)?4:a.includes(w)?3:o.includes(w)?1:0;if(!s)return null;n+=s}return {b,n}}).filter(Boolean).sort((x,y)=>y.n-x.n).slice(0,20);
   $('hits').replaceChildren(...hits.map(h=>row(h.b)));if(!hits.length)$('hits').append(el('li','Nothing in the built-in list. Try searching online.'));
-  $('web').replaceChildren();$('online').hidden=$('onlinenote').hidden=!!window.claude;$('onlinenote').textContent='Searches the full Standard Ebooks collection on GitHub.'}
+  $('web').replaceChildren();$('net').hidden=!!window.claude}
 $('q').oninput=()=>catalog&&search();
 
-/* ---------- live search: Standard Ebooks publishes every book's source on GitHub ---------- */
-$('online').onclick=async()=>{
-  const q=$('q').value.trim(),b=$('online');b.disabled=true;b.textContent='Searching…';
-  try{const r=await fetch('https://api.github.com/search/repositories?per_page=20&q='+encodeURIComponent(q.replace(/[^\p{L}\p{N} ]/gu,' ')+' org:standardebooks in:name,description'));
-    if(r.status===403||r.status===429)throw Error('Too many searches. Wait a minute and try again.');if(!r.ok)throw Error('Online search is not available right now.');
-    const known=new Set(catalog.map(x=>x.id)),found=(await r.json()).items.filter(i=>i.name.includes('_')&&!known.has(i.name)).map(i=>{
-      const m=/edition of (.+), by (.+?)\.?$/i.exec(i.description||''),[a,t]=i.name.split('_'),nice=s=>s.replace(/-/g,' ').replace(/\b\p{L}/gu,c=>c.toUpperCase());
-      return {id:i.name,branch:i.default_branch,title:m?m[1]:nice(t),author:m?m[2]:nice(a),remote:true}});
-    if($('q').value.trim()!==q)return;
-    $('web').replaceChildren(...found.map(x=>row(x,null,getRemote)));$('onlinenote').textContent=found.length?found.length+' more found online':'No other books found online.';
-  }catch(e){$('onlinenote').textContent=navigator.onLine?(e instanceof TypeError?'Online search is not available right now.':e.message):'You are offline. Connect to search online.'}
-  finally{b.disabled=false;b.textContent='Search online'}};
+/* ---------- Standard Ebooks publishes every book's source on GitHub ---------- */
 async function getRemote(b,say){
   const base='https://raw.githubusercontent.com/standardebooks/'+encodeURIComponent(b.id)+'/'+encodeURIComponent(b.branch)+'/src/epub/';
   const grab=async p=>{const r=await fetch(base+p.split('/').map(encodeURIComponent).join('/'));if(!r.ok)throw Error('missing '+p);return new Uint8Array(await r.arrayBuffer())};
@@ -448,6 +441,108 @@ function zip(files){const enc=new TextEncoder(),parts=[],dir=[];let off=0,dl=0;
     parts.push(h,data);dir.push(d);off+=h.length+data.length;dl+=d.length}
   const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,dl,true);e.setUint32(16,off,true);
   const out=new Uint8Array(off+dl+22);let p=0;for(const x of [...parts,...dir,new Uint8Array(e.buffer)]){out.set(x,p);p+=x.length}return out.buffer}
+/* ---------- online sources: each can be searched and downloaded straight from the phone ----------
+   To add one, give it a name, a note, search(q) -> [{id,title,author,...}] and get(book,say) -> stored id. */
+const LANGS={en:'English',zh:'中文',ja:'日本語',id:'Bahasa Indonesia',it:'Italiano',de:'Deutsch',fr:'Français',es:'Español',ta:'தமிழ்',ar:'العربية',cs:'Čeština'};
+let only='All sources',wlang='en';try{const l=localStorage.getItem('carry-on-wiki');if(LANGS[l])wlang=l}catch{}
+const plainWords=q=>q.replace(/[^\p{L}\p{N}\p{M} ]/gu,' ').trim().toLowerCase().split(/\s+/).filter(Boolean);
+async function getJson(u){let r;try{r=await fetch(u,{signal:AbortSignal.timeout?.(25000)})}catch{throw Error(navigator.onLine?'Not responding right now.':'You are offline.')}
+  if(r.status===403||r.status===429)throw Error('Busy. Wait a minute and try again.');if(!r.ok)throw Error('Not available right now.');return r.json()}
+const first=x=>Array.isArray(x)?x[0]:x||'';
+/* "Doyle, Arthur Conan, Sir, 1859-1930" -> "Arthur Conan Doyle" */
+const person=s=>{const p=String(first(s)).replace(/\([^)]*\)/g,'').split(',').map(x=>x.trim()).filter(x=>x&&!/\d{3}|^(sir|ed|tr|b\.|comp)\b/i.test(x));return p.length>1?p[1]+' '+p[0]:p[0]||''};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* Packs a fetched text as an EPUB so it can be saved to Files like any other book. */
+function makeEpub(b){
+  const t=s=>new TextEncoder().encode(s),X='<?xml version="1.0" encoding="utf-8"?>\n',H='<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>'+esc(b.title)+'</title></head><body>',n=b.chapters.length,ids=[...Array(n).keys()];
+  const body=h=>{const d=document.implementation.createHTMLDocument('');d.body.innerHTML=h;d.querySelectorAll('img').forEach(i=>i.remove());d.querySelectorAll('a').forEach(a=>{a.removeAttribute('href');delete a.dataset.ch;delete a.dataset.at});d.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));return [...d.body.childNodes].map(c=>new XMLSerializer().serializeToString(c)).join('').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'')};
+  return zip([['mimetype',t('application/epub+zip')],
+    ['META-INF/container.xml',t(X+'<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="b.opf" media-type="application/oebps-package+xml"/></rootfiles></container>')],
+    ['b.opf',t(X+'<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="u"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="u">'+esc(b.source)+'</dc:identifier><dc:title>'+esc(b.title)+'</dc:title><dc:creator>'+esc(b.author||'Unknown')+'</dc:creator><dc:language>'+(b.lang||'en')+'</dc:language><dc:source>'+esc(b.source)+'</dc:source><meta property="dcterms:modified">'+new Date().toISOString().slice(0,19)+'Z</meta></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>'+ids.map(i=>'<item id="c'+i+'" href="c'+i+'.xhtml" media-type="application/xhtml+xml"/>').join('')+'</manifest><spine>'+ids.map(i=>'<itemref idref="c'+i+'"/>').join('')+'</spine></package>')],
+    ['nav.xhtml',t(X+H+'<nav epub:type="toc"><ol>'+b.toc.map(c=>'<li><a href="c'+c.ch+'.xhtml">'+esc(c.label)+'</a></li>').join('')+'</ol></nav></body></html>')],
+    ...b.chapters.map((c,i)=>['c'+i+'.xhtml',t(X+H+body(c.html)+'</body></html>')])])}
+const keep=(b,d,source)=>store({...d,title:b.title,author:b.author||d.author||'',about:[d.about,b.about].filter(Boolean).join(' ').slice(0,1500)},{file:makeEpub({...d,title:b.title,author:b.author,lang:b.lang,source}),ext:'epub',cat:b.id});
+
+const IA='https://archive.org/';
+async function iaSearch(q,filter,kind){
+  const ws=plainWords(q);if(!ws.length)return [];
+  const query=filter+' AND mediatype:texts AND '+ws.map(w=>'(title:"'+w+'" OR creator:"'+w+'")').join(' AND ');
+  const u=IA+'advancedsearch.php?rows=12&output=json&sort[]=downloads+desc'+['identifier','title','creator','year','language'].map(f=>'&fl[]='+f).join('')+'&q='+encodeURIComponent(query);
+  return ((await getJson(u)).response?.docs||[]).map(d=>({id:kind+':'+d.identifier,item:d.identifier,title:String(first(d.title)).trim(),author:person(d.creator),extra:[kind==='ia'&&d.year,d.language&&!/^en/.test(first(d.language))&&first(d.language)].filter(Boolean).join(' · '),remote:true}))}
+async function iaFiles(b){const m=await getJson(IA+'metadata/'+encodeURIComponent(b.item));
+  b.about=[].concat(m.metadata?.subject||[]).join(', ');return (m.files||[]).filter(f=>f.private!=='true').map(f=>({...f,size:+f.size||0}))}
+async function iaGrab(b,f,say){
+  const path=encodeURIComponent(b.item)+'/'+f.name.split('/').map(encodeURIComponent).join('/');
+  let r=await fetch(IA+'cors/'+path).catch(()=>null);if(!r?.ok)r=await fetch(IA+'download/'+path);if(!r.ok)throw Error();
+  if(!r.body)return r.arrayBuffer();
+  const rd=r.body.getReader(),parts=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;say(f.size>n?Math.round(n/f.size*100)+'%':Math.round(n/1024)+' KB')}
+  return new Blob(parts).arrayBuffer()}
+function trimGutenberg(buf){let s;try{s=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch{s=new TextDecoder('windows-1252').decode(buf)}
+  const a=/^.*\*\*\* ?START OF TH.*$/mi.exec(s),z=/^.*(\*\*\* ?END OF TH|End of (the )?Project Gutenberg).*$/mi.exec(s);
+  return new TextEncoder().encode(s.slice(a?a.index+a[0].length:0,z&&z.index>(a?.index||0)?z.index:undefined)).buffer}
+
+const wiki=(lang,p)=>getJson('https://'+lang+'.wikisource.org/w/api.php?format=json&formatversion=2&origin=*&'+new URLSearchParams(p));
+const WIKI_JUNK='style,script,.noprint,.ws-noexport,.mw-editsection,.wst-header,.ws-header,.headertemplate,#headerContainer,#headertemplate,.licenseContainer,.licensetpl,.navbox,.toc,#toc,.metadata,.mw-empty-elt,.pagenum,.ws-pagenum,.reference-text .mw-cite-backlink';
+async function wikiPage(lang,page){
+  const p=(await wiki(lang,{action:'parse',page,prop:'text|displaytitle',redirects:1,disableeditsection:1})).parse;if(!p)throw Error('That entry could not be read.');
+  return {title:p.title,doc:new DOMParser().parseFromString(p.text,'text/html')}}
+function wikiChapter(doc,label){doc.querySelectorAll(WIKI_JUNK).forEach(n=>n.remove());
+  const out=document.implementation.createHTMLDocument('').createElement('div'),h=el('h2',label);clean(doc.body,out,{path:'',index:new Map(),imgs:new Set()});
+  out.querySelectorAll('img').forEach(i=>i.remove());const len=out.textContent.trim().length;out.prepend(h);return {html:out.innerHTML,len}}
+
+const SOURCES={
+  'Standard Ebooks':{note:'Carefully proofread English classics',
+    async search(q){const found=(await getJson('https://api.github.com/search/repositories?per_page=15&q='+encodeURIComponent(plainWords(q).join(' ')+' org:standardebooks in:name,description'))).items;
+      const known=new Set(catalog.map(x=>x.id)),nice=s=>s.replace(/-/g,' ').replace(/(^| )\p{L}/gu,c=>c.toUpperCase());
+      return found.filter(i=>i.name.includes('_')&&!known.has(i.name)).map(i=>{const m=/edition of (.+), by (.+?)\.?$/i.exec(i.description||''),[a,t]=i.name.split('_');
+        return {id:i.name,branch:i.default_branch,title:m?m[1]:nice(t),author:m?m[2]:nice(a),remote:true}})},
+    get:getRemote},
+  'Project Gutenberg':{note:'Tens of thousands of classics, from the Internet Archive’s copy',
+    search:q=>iaSearch(q,'collection:gutenberg','pg'),
+    async get(b,say){const fs=(await iaFiles(b)).filter(f=>/^[^/]+\.txt$/i.test(f.name)&&!/readme/i.test(f.name)),rate=f=>/-0\.txt$/.test(f.name)?3:/-8\.txt$/.test(f.name)?2:1,f=fs.sort((x,y)=>rate(y)-rate(x)||y.size-x.size)[0];
+      if(!f)throw Error('This one has no readable text (it may be audio or images).');return keep(b,readTxt(trimGutenberg(await iaGrab(b,f,say)),b.title),IA+'details/'+b.item)}},
+  'Internet Archive':{note:'Library scans from before 1930. Text is read by machine, so expect some errors',
+    search:q=>iaSearch(q,'format:EPUB AND date:[1000-01-01 TO 1929-12-31] AND NOT collection:(gutenberg OR inlibrary OR printdisabled OR opensource) AND NOT access-restricted-item:true','ia'),
+    async get(b,say){const fs=await iaFiles(b),e=fs.find(f=>/\.epub$/i.test(f.name)&&!/_lcp|_daisy/i.test(f.name)),t=fs.find(f=>/_djvu\.txt$/i.test(f.name));
+      if(e&&(e.size<2.5e7||!t))try{const buf=await iaGrab(b,e,say),d=await readEpub(buf,b.title);return await store({...d,title:b.title,author:b.author||d.author,about:b.about},{file:buf,ext:'epub',cat:b.id})}catch(x){if(!t||x.name==='QuotaExceededError')throw x}
+      if(!t)throw Error('This scan has no readable text.');return keep(b,readTxt(await iaGrab(b,t,say),b.title),IA+'details/'+b.item)}},
+  'Wikisource':{note:'Free texts in many languages',
+    async search(q){const lang=/[\u3040-\u30ff]/.test(q)?'ja':/[\u4e00-\u9fff]/.test(q)&&wlang!=='ja'?'zh':/[\u0b80-\u0bff]/.test(q)?'ta':/[\u0600-\u06ff]/.test(q)?'ar':wlang;
+      const r=await wiki(lang,{action:'query',list:'search',srsearch:plainWords(q).map(w=>'intitle:"'+w+'"').join(' '),srnamespace:0,srlimit:40}),seen=new Set();
+      for(const x of r.query?.search||[])seen.add(x.title.split('/')[0]);
+      return [...seen].slice(0,12).map(t=>({id:'ws:'+lang+':'+t,page:t,lang,title:t,author:'',extra:LANGS[lang],remote:true}))},
+    async get(b,say){
+      const main=await wikiPage(b.lang,b.page),root=main.title+'/',hrefs=new Map();
+      for(const a of main.doc.querySelectorAll('a[href^="/wiki/"]')){let t;try{t=decodeURIComponent(a.getAttribute('href').slice(6).split('#')[0]).replace(/_/g,' ')}catch{continue}if(t.startsWith(root)&&!hrefs.has(t))hrefs.set(t,a.textContent.trim()||t.slice(root.length))}
+      if(!hrefs.size){const r=await wiki(b.lang,{action:'query',list:'allpages',apprefix:root,aplimit:400,apfilterredir:'nonredirects'});for(const p of r.query?.allpages||[])hrefs.set(p.title,p.title.slice(root.length))}
+      const list=[...hrefs].slice(0,400),subs=Array(list.length);let next=0,done=0;
+      await Promise.all([1,2,3].map(async()=>{while(next<list.length){const i=next++,[t,l]=list[i];const label=/^[\d\s.·—-]*$/.test(l)?t.slice(root.length):l;
+        try{subs[i]={label,...wikiChapter((await wikiPage(b.lang,t)).doc,label)}}catch(x){if(!/could not be read/.test(x.message))throw x}say(Math.round(++done/list.length*100)+'%')}}));
+      const all=[{label:main.title,...wikiChapter(main.doc,main.title)},...subs].filter(c=>c&&c.len>20);
+      if(all.reduce((n,c)=>n+c.len,0)<300)throw Error('That entry is only an index page. Try another result.');
+      return keep(b,{images:{},cover:null,start:0,chapters:all.map(c=>({html:c.html,len:c.len+1})),toc:all.map((c,i)=>({label:c.label,ch:i}))},'https://'+b.lang+'.wikisource.org/wiki/'+encodeURIComponent(b.page))}}};
+
+/* A pasted link to a book page on one of these sites goes straight to that book. */
+function fromLink(q){let m;
+  if(m=/archive\.org\/details\/([\w.-]+)/.exec(q))return ['Internet Archive',{id:'ia:'+m[1],item:m[1],title:m[1],author:'',remote:true}];
+  if(m=/([a-z-]{2,12})\.(?:m\.)?wikisource\.org\/wiki\/([^?#\s]+)/.exec(q)){let t;try{t=decodeURIComponent(m[2]).replace(/_/g,' ')}catch{return null}return ['Wikisource',{id:'ws:'+m[1]+':'+t,page:t,lang:m[1],title:t,author:'',extra:LANGS[m[1]]||m[1],remote:true}]}
+  return null}
+async function online(){
+  const q=$('q').value.trim();if(!q)return;const b=$('online'),box=$('web');$('q').blur();b.disabled=true;b.textContent='Searching…';box.replaceChildren();
+  const link=fromLink(q),gid=/gutenberg\.org\/(?:ebooks|files|cache\/epub)\/(\d+)/.exec(q);
+  const names=link?[link[0]]:gid?['Project Gutenberg']:Object.keys(SOURCES).filter(n=>only==='All sources'||n===only);
+  await Promise.all(names.map(async n=>{
+    const s=SOURCES[n],h=el('h2',n),p=el('p','Searching…','hint'),ul=el('ul',null,'find');box.append(h,p,ul);p.setAttribute('role','status');
+    try{const found=link?[link[1]]:gid?(await getJson(IA+'advancedsearch.php?rows=1&output=json&fl[]=identifier&fl[]=title&fl[]=creator&q='+encodeURIComponent('collection:gutenberg AND identifier:*'+gid[1].padStart(5,'0')+'gut'))).response.docs.map(d=>({id:'pg:'+d.identifier,item:d.identifier,title:first(d.title),author:person(d.creator),remote:true})):await s.search(q);
+      p.textContent=found.length?s.note:'Nothing found here.';ul.append(...found.map(x=>row(x,null,s.get)))}
+    catch(e){p.textContent=/^(Busy|Not |You)/.test(e.message)?e.message:'Not available right now.'}}));
+  b.disabled=false;b.textContent='Search online'}
+$('online').onclick=online;$('q').onkeydown=e=>{if(e.key==='Enter')online()};
+function sourceBar(){chips('srcs',{'All sources':1,...SOURCES},only,k=>{only=k;sourceBar();$('web').childElementCount&&online()},true);
+  $('wl').hidden=!/All|Wiki/.test(only)}
+$('wsel').append(...Object.keys(LANGS).map(k=>{const o=el('option',LANGS[k]);o.value=k;return o}));$('wsel').value=wlang;
+$('wsel').onchange=()=>{wlang=$('wsel').value;try{localStorage.setItem('carry-on-wiki',wlang)}catch{}};
+sourceBar();
 
 /* ---------- offline ---------- */
 if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>$('status').textContent='Ready to use offline').catch(()=>$('status').textContent='Offline mode isn’t set up. Check that sw.js was uploaded.');
