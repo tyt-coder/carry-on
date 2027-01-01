@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <title>Carry-On</title>
-<meta name="claude:search" content="Carry-On is a personal ebook reader for English and Chinese books. It suggests free classics by mood, reading time and what you have read, downloads them to the device, and remembers your place and saved quotes. Similar to Kindle.">
+<meta name="claude:search" content="Carry-On is a personal offline reader for English and Chinese books, blogs and free videos. It suggests free classics by mood, reading time and what you have read, downloads them to the device, and remembers your place and saved quotes. Similar to Kindle.">
 <style>
 @font-face{font-family:"Young Serif";src:url(young-serif.woff) format("woff");font-display:swap}
 :root{--bg:#fff;--panel:#fff;--tint:#f2f4f7;--ink:#15202e;--soft:#5a6677;--line:#e2e6eb;--accent:#bf321e;--onaccent:#fff;--size:19px;--lead:1.62;
@@ -145,21 +145,34 @@ dialog::backdrop{background:#0008}
 blockquote.q{margin:0;padding:16px 0 8px;border-bottom:1px solid var(--line);white-space:pre-wrap;font:18px/1.55 var(--book)}.q button{color:var(--accent);padding:0 18px 0 0;font:600 15px system-ui}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(92px + var(--end));z-index:9;max-width:480px;margin:auto;background:var(--ink);color:var(--bg);padding:13px 18px;border-radius:14px;box-shadow:0 6px 22px #0005}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* videos */
+.still{position:relative;width:100%;aspect-ratio:16/9;background:var(--tint);border-radius:10px;overflow:hidden;flex:none}.still img{width:100%;height:100%;object-fit:cover;display:block}.still em{position:absolute;right:6px;bottom:6px;background:#000c;color:#fff;font:600 12px/1 system-ui;padding:4px 6px;border-radius:5px}
+.grid.wide{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-top:16px}.vtile{border-radius:10px}.vtile>span{white-space:normal!important}
+.find .still{width:124px;cursor:pointer}.about .still{width:150px;align-self:flex-start}#vout h2{font-size:23px;margin:30px 0 0}#vout h2+.hint{margin-top:4px}#videoside #vq{padding:0 16px;flex:1;min-width:0}
+.cinema,.cinema body{background:#000}#player{min-height:100dvh;background:#000;color:#f2f4f7;display:flex;flex-direction:column;padding:var(--top) 0 calc(20px + var(--end))}
+.vtop{display:flex;align-items:center;padding:4px 14px 4px 6px}.vtop span{font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#movie{width:100%;flex:1 1 auto;min-height:0;max-height:calc(100dvh - 210px);background:#000;margin:auto 0}
+.vacts{display:flex;gap:10px;justify-content:center;padding:10px 16px 0}.vacts button{border:1px solid #fff5;border-radius:22px;padding:0 16px;flex:0 1 auto}#vnote{text-align:center;padding:0 24px;margin:12px 0 0}
+@media(orientation:landscape) and (max-height:520px){.vacts{display:none}#movie{max-height:calc(100dvh - 60px)}}
 </style>
 </head>
 <body>
 <main id="library" class="screen">
-  <div class="head"><h1>Library</h1><button class="round" id="add" aria-label="Add a file, blog or web page"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+  <div class="head"><h1>Library</h1><button class="round" id="add" aria-label="Add a book, blog or video"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
   <p class="hint" id="status" role="status">Preparing for offline use…</p>
   <button id="now" hidden></button>
   <div id="week" hidden><div><strong id="mins"></strong><span class="hint">read this week</span></div><div id="days" aria-hidden="true"></div></div>
-  <div id="empty" hidden><div id="fan"></div><h2>Pack a book for the flight</h2><p>Choose from over 500,000 free books, or add your own EPUB or TXT.</p><div class="acts"><button class="main" id="toD">Browse books</button><button class="ghost" id="add2">Add a file or blog</button></div></div>
+  <div id="empty" hidden><div id="fan"></div><h2>Pack a book for the flight</h2><p>Choose from over 500,000 free books, or add your own books, blogs and videos.</p><div class="acts"><button class="main" id="toD">Browse books</button><button class="ghost" id="add2">Add your own</button></div></div>
   <ul id="books" class="grid"></ul>
+  <div id="vids" hidden><div class="sec"><div><h2>Videos</h2><p class="hint" id="vroom"></p></div></div><ul id="vgrid" class="grid wide"></ul></div>
+  <input id="vfile" type="file" accept="video/*,.mp4,.m4v,.mov,.webm" multiple hidden><input id="sfile" type="file" accept=".srt,.vtt,text/vtt,text/plain" hidden>
   <input id="file" type="file" accept=".epub,.txt,application/epub+zip,text/plain" multiple hidden>
 </main>
 
 <section id="discover" class="screen" hidden>
   <div class="head"><h1>Discover</h1><button class="ghost" id="script" hidden></button></div>
+  <div class="seg" role="group" aria-label="What to find"><button id="mBooks" aria-pressed="true">Books</button><button id="mVideos" aria-pressed="false">Videos</button></div>
+  <div id="bookside">
   <div class="find-box"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="q" type="search" placeholder="Title, author, 书名 or link" aria-label="Search books" autocomplete="off" enterkeyhint="search"></div>
   <div id="suggest">
     <div class="seg" id="langs" role="group" aria-label="Language"></div>
@@ -176,6 +189,17 @@ blockquote.q{margin:0;padding:16px 0 8px;border-bottom:1px solid var(--line);whi
     <div id="web"></div></div>
   </div>
   <p class="hint" style="margin-top:34px">Free editions from Standard Ebooks, Project Gutenberg and Wikisource. Generally public domain in the United States; rules elsewhere can differ.</p>
+  </div>
+  <div id="videoside" hidden>
+    <div class="linkrow" style="margin-top:18px"><input id="vq" type="search" placeholder="Title, topic or link" aria-label="Search videos or paste a link" autocomplete="off" autocapitalize="off" enterkeyhint="search"><button class="main" id="vgo">Search</button></div>
+    <div id="vout"></div>
+  </div>
+</section>
+<section id="player" hidden>
+  <div class="vtop"><button id="vback" aria-label="Back to library"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><span id="vtitle"></span></div>
+  <video id="movie" controls playsinline webkit-playsinline preload="metadata"></video>
+  <div class="vacts"><button id="back15">Back 15 s</button><button id="rate" aria-label="Playback speed">1×</button><button id="fwd15">Skip 15 s</button></div>
+  <div class="vacts"><button id="cc" hidden></button></div><p id="vnote" role="alert"></p>
 </section>
 <nav class="tabs" id="tabs"><button id="tabL" aria-current="page"><svg viewBox="0 0 24 24"><path d="M5 4v16M9 4v16M13 5l5 15M5 4h4M5 20h4M13 5l3-1 5 15-3 1"/></svg>Library</button><button id="tabD"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>Discover</button></nav>
 
@@ -199,9 +223,9 @@ let toastTimer;
 function toast(m){($('dlg').open?$('dlg'):document.body).append($('toast'));$('toast').textContent=m;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4500)}
 
 /* ---------- storage: "books" holds content, "state" holds small per-book info ---------- */
-const dbReady=new Promise((ok,no)=>{const r=indexedDB.open('carry-on-reader',2);
-  r.onupgradeneeded=()=>{for(const n of ['books','state','files'])if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n,{keyPath:'id'})};
-  r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const dbReady=new Promise((ok,no)=>{const r=indexedDB.open('carry-on-reader',3);
+  r.onupgradeneeded=()=>{for(const n of ['books','state','files','videos','vparts'])if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n,{keyPath:'id'})};
+  r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();ok(r.result)};r.onblocked=()=>toast('Close other Carry-On tabs to finish updating.');r.onerror=()=>no(r.error)});
 async function db(stores,mode,fn){const d=await dbReady;return new Promise((ok,no)=>{const t=d.transaction(stores,mode);const r=fn(t);
   t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)})}
 const saveState=s=>db(['state'],'readwrite',t=>t.objectStore('state').put(s));
@@ -376,6 +400,7 @@ async function showLibrary(){
   for(const s of list){if(s===cur&&list.length===1)break;
     const li=el('li'),pct=Math.round(s.pct*100),x=el('button',null,'dots'),d=el('span');d.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 12h0M12 12h0M18 12h0"/></svg>';x.append(d);x.setAttribute('aria-label','Options for '+s.title);x.onclick=()=>manage(s);
     li.append(tile(s,pct>=97?'Finished':pct?pct+'%':'New',()=>openBook(s.id),s.pct<.97?s.pct:0),x);$('books').append(li)}
+  window.drawVideos?.().catch(()=>{});
   if(cur&&list.length===1){const li=el('li'),b=el('button','Book options','ghost');b.style.cssText='margin-top:16px;white-space:nowrap';b.onclick=()=>manage(cur);li.append(b);$('books').append(li)}
 }
 const longTime=m=>m<60?Math.max(1,m)+' min':Math.round(m/60)+(Math.round(m/60)===1?' hour':' hours');
@@ -398,12 +423,12 @@ function manage(s){
   if(s.author){const m=el('button','Find more by '+T(s.author),'item');m.onclick=async()=>{$('dlg').close();await tab('D');$('q').value=s.author;search();if(!window.claude)online()};nodes.push(m)}
   const ren=el('button','Rename','item');ren.onclick=()=>rename(s);
   if(s.ext&&!window.claude)nodes.push(save);sheet(T(s.title),ren,...nodes,x)}
-function rename(s){
-  const f=el('form'),t=el('input'),a=el('input'),ok=el('button','Save','main'),lt=el('label','Title','hint'),la=el('label','Author','hint');
-  t.value=T(s.title);a.value=T(s.author);for(const [i,l] of [[t,lt],[a,la]]){i.className='field';i.maxLength=200;i.autocomplete='off';l.append(i)}
+function rename(s,where='state'){
+  const f=el('form'),t=el('input'),a=el('input'),ok=el('button','Save','main'),lt=el('label','Title','hint'),la=el('label',where==='state'?'Author':'From','hint'),by=where==='state'?'author':'by';
+  t.value=T(s.title);a.value=T(s[by]);for(const [i,l] of [[t,lt],[a,la]]){i.className='field';i.maxLength=200;i.autocomplete='off';l.append(i)}
   const check=()=>ok.disabled=!t.value.trim();t.oninput=check;f.append(lt,la,ok);
   f.onsubmit=async e=>{e.preventDefault();const title=t.value.trim();if(!title)return;
-    try{const now=await db(['state'],'readonly',x=>x.objectStore('state').get(s.id));await saveState({...now,title,author:a.value.trim()});$('dlg').close();await showLibrary();toast('Renamed')}catch{toast('The new name could not be saved.')}};
+    try{const now=await db([where],'readonly',x=>x.objectStore(where).get(s.id));await db([where],'readwrite',x=>x.objectStore(where).put({...now,title,[by]:a.value.trim()}));$('dlg').close();await showLibrary();toast('Renamed')}catch{toast('The new name could not be saved.')}};
   sheet('Rename',f);t.focus()}
 $('add').onclick=$('add2').onclick=()=>addSheet();$('toD').onclick=()=>tab('D');
 $('file').onchange=async e=>{
@@ -916,7 +941,7 @@ function webSheet(start=''){
       out.replaceChildren(el('h3','Saved'),el('p',ch.length+(ch.length===1?' post':' posts')+' in “'+title+'”, ready offline.'+(skipped?' '+skipped+' could not be read.':'')),read);if(!$('library').hidden)showLibrary()}
     catch(e){fail(e,()=>collect(u,title,posts,api,back))}finally{lock?.release?.().catch(()=>{})}}
   form.onsubmit=e=>{e.preventDefault();url.blur();open()};sheet('Save from the web',box);if(start)open()}
-function addSheet(){const f=el('button','EPUB or TXT file from this phone','item'),w=el('button','Blog or web page','item');f.onclick=()=>{$('dlg').close();$('file').click()};w.onclick=()=>webSheet();sheet('Add to your library',f,...(window.claude?[]:[w]))}
+function addSheet(){const f=el('button','EPUB or TXT file from this phone','item'),w=el('button','Blog or web page','item');f.onclick=()=>{$('dlg').close();$('file').click()};w.onclick=()=>webSheet();const v=el('button','Video from this phone','item');v.onclick=()=>{$('dlg').close();$('vfile').click()};sheet('Add to your library',f,...(window.claude?[]:[w,v]))}
 
 /* A pasted link to a book page on one of these sites goes straight to that book. */
 function fromLink(q){let m;
@@ -966,5 +991,6 @@ if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.registe
 else if(window.claude)$('status').textContent='Preview: needs a connection to open';
 else $('status').textContent='Offline mode works once this is hosted on GitHub Pages.';
 </script>
+<script src="video.js"></script>
 </body>
 </html>

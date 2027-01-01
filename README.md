@@ -8,6 +8,7 @@ A personal ebook reader for the iPhone Home Screen that works offline.
 - **Get:** 168 books are stored in this repository, so they always work. The other 47 are fetched from Chinese Wikisource.
 - **Search online:** starts by itself as you type, and searches these free libraries, with a button for more results. Simplified searches also find traditional titles. You can also paste a Gutenberg, Internet Archive or Wikisource link.
 - **Blogs and web pages:** + then Blog or web page. Saves public posts as a clean book. Search posts filters the list; Search the whole blog uses the blog's own search where it has one, and its archive pages.
+- **Videos:** Discover, then Videos. Finds free films, lectures and clips on Internet Archive (curated collections only), PeerTube sites, NASA and Wikimedia Commons, and keeps them on the phone for offline viewing. You can add your own MP4 or MOV files and SRT or VTT subtitles. The code is in `video.js`; edit `VTOPICS` and `TUBES` there to change topics and sites. Sites that forbid downloads, such as YouTube and Netflix, are not supported.
 - **Your books:** rename a book from its options. Contents has a search box for the text of the whole book.
 - **Browse the full libraries:** topics at the bottom of Discover open whole collections, such as 明清小说, 武侠小说, 中医, science fiction or cooking. Edit `TOPICS` in `index.html` to change them.
 
