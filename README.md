@@ -7,6 +7,8 @@ A personal ebook reader for the iPhone Home Screen that works offline.
 - **中文:** 88 Chinese books: classics, modern writers, poetry, and world classics in Chinese translation (林紓, 魯迅, 朱生豪, 嚴復 and others). Every Chinese book can be read in 简体 or 繁體.
 - **Get:** 168 books are stored in this repository, so they always work. The other 47 are fetched from Chinese Wikisource.
 - **Search online:** starts by itself as you type, and searches these free libraries, with a button for more results. Simplified searches also find traditional titles. You can also paste a Gutenberg, Internet Archive or Wikisource link.
+- **Blogs and web pages:** + then Blog or web page. Saves public posts as a clean book. Search posts filters the list; Search the whole blog uses the blog's own search where it has one, and its archive pages.
+- **Your books:** rename a book from its options. Contents has a search box for the text of the whole book.
 - **Browse the full libraries:** topics at the bottom of Discover open whole collections, such as 明清小说, 武侠小说, 中医, science fiction or cooking. Edit `TOPICS` in `index.html` to change them.
 
   | Source | What it has | How the app reads it |
