@@ -192,12 +192,12 @@ async function videoSheet(x){
   const top=el('div',null,'about');top.append(thumb(x.img));const tx=el('div');tx.append(el('p',[x.by,x.sub].filter(Boolean).join(' · '),'sub'));if(vids.length===1){const r=el('p','','sub');rows.push(r);tx.append(r)}top.append(tx);
   const nodes=[top];if(x.about)nodes.push(el('p',x.about));
   /* Pages often have long or messy titles, so the name can be changed before saving. */
-  const name=el('input');if(x.src==='page'&&vids.length===1){const l=el('label','Name','hint');name.className='field';name.type='text';name.maxLength=200;name.autocomplete='off';name.value=vids[0].title;l.append(name);nodes.push(l)}
+  const name=el('input');if(x.src==='page'&&vids.length===1){const l=el('label','Name','hint');name.className='field';name.type='text';name.maxLength=200;name.autocomplete='off';name.value=tidyName(vids[0].title,x.by);l.append(name);nodes.push(l)}
   if(vids.some(v=>v.options.length>1))nodes.push(seg);
   if(vids.length>1){const list=el('div',null,'picks'),all=el('button','Select all','ghost'),cs=[];vids.forEach((v,i)=>{const l=el('label',null,'pick'),c=el('input'),s=el('span',v.title),r=el('small','','sub');r.style.display='block';s.append(r);rows.push(r);c.type='checkbox';c.onchange=()=>{c.checked?chosen.add(i):chosen.delete(i);all.textContent=chosen.size===vids.length?'Clear all':'Select all';upd()};cs.push(c);l.append(c,s);list.append(l)});
     all.onclick=()=>{const on=chosen.size<vids.length;cs.forEach(c=>{if(c.checked!==on){c.checked=on;c.onchange()}})};all.style.marginTop='14px';nodes.push(el('p',vids.length+' videos','hint'),all,list)}
   go.style.marginTop='16px';lab.style.marginTop='16px';
-  go.onclick=async()=>{go.disabled=true;const now=Date.now();let k=0;for(const i of [...chosen].sort((a,b)=>a-b)){const v=vids[i],o=pickOf(v);await queueVideo({id:'v'+now+'-'+String(k).padStart(3,'0'),title:vids.length>1?x.title+' · '+v.title:name.value.trim()||v.title,by:x.by||'',link:d.link,rights:d.rights||'',url:o.url,alt:o.alt,hls:o.hls||false,sound:o.sound||'',size:o.about?0:o.size,guess:o.size||0,type:o.type,dur:v.dur||0,img:vids.length===1?x.img:'',want:v.subs||[],subs:[],pos:0,added:now-k,opened:now-k,state:'wait',got:0});k++}
+  go.onclick=async()=>{go.disabled=true;const now=Date.now();let k=0;for(const i of [...chosen].sort((a,b)=>a-b)){const v=vids[i],o=pickOf(v);await queueVideo({id:'v'+now+'-'+String(k).padStart(3,'0'),title:vids.length>1?x.title+' · '+v.title:name.value.trim()||v.title,by:x.by||'',series:vids.length>1?x.title:'',link:d.link,rights:d.rights||'',url:o.url,alt:o.alt,hls:o.hls||false,sound:o.sound||'',size:o.about?0:o.size,guess:o.size||0,type:o.type,dur:v.dur||0,img:vids.length===1?x.img:'',want:v.subs||[],subs:[],pos:0,added:now-k,opened:now-k,state:'wait',got:0});k++}
     $('dlg').close();tab('L').then(()=>$('vids').scrollIntoView({block:'nearest',behavior:'smooth'}));toast(k===1?'Downloading. Keep Carry-On open until it finishes.':'Downloading '+k+' videos. Keep Carry-On open until they finish.')};
   nodes.push(lab,go);if(d.link){const a=el('a',d.rights&&!/^http/.test(d.rights)?'Source page · '+d.rights:'Source page');a.href=d.link;a.target='_blank';a.rel='noopener';a.style.cssText='display:block;margin-top:18px;color:var(--accent)';nodes.push(a)}
   box.replaceChildren(...nodes);upd()}
@@ -244,7 +244,7 @@ async function addVideoFile(f){
   const look=await still(f);if(look.bad)throw Error('this phone cannot play that format. MP4 and MOV work best.');
   const room=await roomLeft();if(room!=null&&f.size>room*.97)throw Error('not enough space on this phone.');
   const id='v'+Date.now()+'-'+Math.random().toString(36).slice(2,6);try{for(let i=0,n=0;i<f.size;i+=PART*4,n++)await putPart(id,n,f.slice(i,i+PART*4))}catch(e){await vclear(id).catch(()=>{});throw e}
-  const now=Date.now();await vput({id,title:f.name.replace(/\.[^.]+$/,''),by:'',type:f.type||typeOf(f.name),size:f.size,got:f.size,dur:look.dur||0,poster:look.img||'',subs:[],pos:0,added:now,opened:now,state:'done'})}
+  const now=Date.now();await vput({id,title:tidyName(f.name.replace(/\.[^.]+$/,'')),by:'',type:f.type||typeOf(f.name),size:f.size,got:f.size,dur:look.dur||0,poster:look.img||'',subs:[],pos:0,added:now,opened:now,state:'done'})}
 $('vfile').onchange=async e=>{const files=[...e.target.files];e.target.value='';if(!files.length)return;toast('Adding…');let n=0;navigator.storage?.persist?.().catch(()=>{});for(const f of files)try{await addVideoFile(f);n++}catch(err){toast(f.name+': '+(err.name==='QuotaExceededError'?'not enough space on this phone.':err.message||'could not be added.'))}if(n===files.length)toast(n===1?'Video added':n+' videos added');showLibrary()};
 
 /* ---------- thumbnails: an emoji, a short word or a simple icon instead of a scene ---------- */
@@ -255,8 +255,8 @@ const isEmoji=t=>/\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u.test
 const shortMark=t=>{t=t.trim();const g=window.Intl?.Segmenter?[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(t)].map(x=>x.segment):[...t];return g[0]&&isEmoji(g[0])?g[0]:g.slice(0,4).join('')};
 function art(i){const d=el('div',null,'art');d.style.background=i.c;if(i.k==='icon')d.innerHTML='<svg viewBox="0 0 24 24">'+(ICONS[i.v]||ICONS.play)+'</svg>';else{d.textContent=i.v;if(!isEmoji(i.v)&&[...i.v].length>2)d.classList.add('long')}return d}
 async function editThumb(id){
-  const job=jobs.get(id),v=job?.v||await vget(id);if(!v)return;let now=v.icon?{...v.icon}:{k:'text',v:EMOJI[0],c:TINTS[0]};
-  const look=el('div',null,'still thumbnow'),em=el('div',null,'emos'),ic=el('div',null,'emos'),dabs=el('div',null,'dabs'),own=el('input'),save=el('button','Save','main'),back=el('button','Use the video scene','ghost'),acts=el('div',null,'acts thumbacts'),all=[];
+  const job=jobs.get(id),v=job?.v||await vget(id);if(!v)return;let now={...(v.icon&&v.icon.k!=='scene'?v.icon:autoIcon(v))};
+  const look=el('div',null,'still thumbnow'),em=el('div',null,'emos'),ic=el('div',null,'emos'),dabs=el('div',null,'dabs'),own=el('input'),save=el('button','Save','main'),back=el('button','Use the video scene','ghost'),auto=el('button','Automatic','ghost'),acts=el('div',null,'acts thumbacts'),all=[];
   own.className='field';own.type='text';own.autocomplete='off';own.placeholder='Any emoji, or up to 4 letters';own.setAttribute('aria-label','Your own emoji or letters');if(v.icon?.k==='text'&&!EMOJI.includes(v.icon.v))own.value=v.icon.v;
   const draw=()=>{look.replaceChildren(art(now));for(const [b,k,x] of all)b.setAttribute('aria-pressed',k==='c'?now.c===x:now.k===k&&now.v===x)};
   const add=(box,k,x,label,fill)=>{const b=el('button');fill(b);b.setAttribute('aria-label',label);b.onclick=()=>{if(k==='c')now.c=x;else{now.k=k;now.v=x;own.value=''}draw()};all.push([b,k,x]);box.append(b)};
@@ -264,22 +264,22 @@ async function editThumb(id){
   TINTS.forEach((x,n)=>add(dabs,'c',x,'Background '+(n+1),b=>b.style.backgroundColor=x));
   own.oninput=()=>{const t=shortMark(own.value);if(t){now.k='text';now.v=t;draw()}};
   const keep=async icon=>{const live=jobs.get(id)?.v||await vget(id);if(!live)return;if(icon)live.icon=icon;else delete live.icon;try{await vput(live)}catch{return toast('The thumbnail could not be saved.')}$('dlg').close();await drawVideos();toast('Thumbnail changed')};
-  save.onclick=()=>keep(now);back.onclick=()=>keep(null);acts.append(save,...(v.icon?[back]:[]));
+  save.onclick=()=>keep(now);back.onclick=()=>keep({k:'scene'});auto.onclick=()=>keep(null);acts.append(save,...(iconOf(v)?[back]:[]),...(v.icon?[auto]:[]));
   sheet('Thumbnail',look,el('p','Emoji','hint'),em,el('p','Your own','hint'),own,el('p','Icons','hint'),ic,el('p','Background','hint'),dabs,acts);draw()}
 /* The lock screen shows the chosen picture too, never the scene it replaced. */
 function artUrl(i){try{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle=i.c;x.fillRect(0,0,256,256);if(i.k!=='icon'){x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.font='600 '+(isEmoji(i.v)?130:Math.min(120,210/[...i.v].length))+'px system-ui';x.fillText(i.v,128,136)}return c.toDataURL()}catch{return ''}}
 
 /* ---------- library ---------- */
-async function drawVideos(){
-  const list=(await db(['videos'],'readonly',t=>t.objectStore('videos').getAll())).sort((a,b)=>b.opened-a.opened);$('vids').hidden=!list.length;$('store').hidden=!list.length&&!$('empty').hidden;if(list.length)$('empty').hidden=true;
-  const room=await roomLeft(),sum=list.reduce((n,v)=>n+(v.got||0),0);$('vroom').textContent=[sum?sizeOf(sum)+' used':'',room!=null?'about '+sizeOf(room)+' free':''].filter(Boolean).join(' · ');
-  keyed($('vgrid'),list,v=>v.id,v=>JSON.stringify([v.title,v.state,v.why,v.seen,Math.round(v.pos),v.dur,v.icon,v.poster?.length,v.img,jobs.has(v.id),working===jobs.get(v.id),v.state==='done'||v.got]),v=>{const li=el('li'),t=el('button',null,'tile vtile'),p=el('div',null,'still'),x=el('button',null,'dots'),d=el('span'),job=jobs.get(v.id),busy=!!job,done=v.state==='done';t.dataset.video=v.id;
-    if(v.icon)p.append(art(v.icon));else if(v.poster||(!done&&v.img)){const i=el('img');i.alt='';i.src=v.poster||v.img;i.onerror=()=>i.remove();p.append(i)}if(done&&v.dur)p.append(el('em',clock(v.dur)));
+const drawVideos=async()=>window.renderLibrary?.();
+const videoSig=v=>JSON.stringify([v.title,v.state,v.why,v.seen,Math.round(v.pos),v.dur,iconOf(v),v.poster?.length,v.img,jobs.has(v.id),working===jobs.get(v.id),v.state==='done'||v.got]);
+function stillOf(v){const p=el('div',null,'still'),k=iconOf(v);if(k)p.append(art(k));else if(v.poster||(v.state!=='done'&&v.img)){const i=el('img');i.alt='';i.src=v.poster||v.img;i.onerror=()=>i.remove();p.append(i)}return p}
+function videoTile(v){const li=el('li'),t=el('button',null,'tile vtile'),p=stillOf(v),x=el('button',null,'dots'),d=el('span'),job=jobs.get(v.id),busy=!!job,done=v.state==='done';t.dataset.video=v.id;
+    if(done&&v.dur)p.append(el('em',clock(v.dur)));
     const all=v.size||v.guess,now=busy&&job.now||v.got||0,pct=done?(v.dur?v.pos/v.dur:0):v.hls?job?.frac||0:all?now/all:0;
     t.append(p,el('b',v.title),el('span',done?(v.seen?'Watched':v.pos>5?clock(Math.max(0,v.dur-v.pos))+' left':'New'):busy?(working===job?(v.hls?Math.floor(pct*100)+'%':all?Math.floor(pct*100)+'% of '+sizeOf(all):'Downloading'):'Waiting'):(v.why||'Interrupted')+' · tap to continue'));
     if(!done||pct>.01){const r=el('div',null,'bar'),i=el('i');i.style.width=Math.min(100,pct*100)+'%';r.append(i);t.append(r)}
     d.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 12h0M12 12h0M18 12h0"/></svg>';x.append(d);x.setAttribute('aria-label','Options for '+v.title);x.onclick=()=>manageVideo(v.id);
-    t.onclick=()=>done?playVideo(v.id):busy?manageVideo(v.id):resumeVideo(v);li.append(t,x);return li})}
+    t.onclick=()=>done?playVideo(v.id):busy?manageVideo(v.id):resumeVideo(v);li.append(t,x);return li}
 function resumeVideo(v){if(!navigator.onLine)return toast('You are offline. Connect to finish this download.');v.state='wait';queueVideo(v).then(drawVideos)}
 async function manageVideo(id){const job=jobs.get(id),v=job?.v||await vget(id);if(!v)return;const nodes=[],add=(t,f)=>{const b=el('button',t,'item');b.onclick=f;nodes.push(b)};
   nodes.push(el('p',[v.by,v.dur?clock(v.dur):'',sizeOf(v.size||v.guess)].filter(Boolean).join(' · '),'hint'));
@@ -318,17 +318,16 @@ async function storageSheet(){
   /* Needs a second tap, and goes back to normal if none comes. */
   const sure=(label,cls,act,ask='Tap again to delete')=>{const b=el('button',label,cls);let armed=0;b.onclick=async()=>{if(!armed){b.textContent=ask;b.classList.add('armed');armed=setTimeout(()=>{armed=0;b.textContent=label;b.classList.remove('armed')},4000);return}clearTimeout(armed);b.disabled=true;try{await act()}catch{toast('That could not be deleted.')}await draw();showLibrary()};return b};
   await draw()}
-$('store').onclick=storageSheet;
 
 /* ---------- player ---------- */
 let pv=null,pvUrl='',trackUrls=[],lastSave=0;const V=$('movie');
 async function playVideo(id){
-  const v=await vget(id);if(!v)return;pv=v;v.opened=Date.now();$('vtitle').textContent=v.title;$('vnote').textContent='';
+  const v=await vget(id);if(!v)return;if($('dlg').open)$('dlg').close();pv=v;v.opened=Date.now();$('vtitle').textContent=v.title;$('vnote').textContent='';
   remember();for(const n of ['library','discover','tabs'])$(n).hidden=true;$('player').hidden=false;slideIn($('player'),'rise');scrollTo(0,0);document.documentElement.classList.add('cinema');
   let b;try{b=await vblob(v)}catch{}if(pv!==v)return;if(!b?.size){$('vnote').textContent='This video’s file is missing. Remove it and download it again.';return}
   pvUrl=URL.createObjectURL(b);V.replaceChildren(...(v.subs||[]).map(s=>{const t=el('track'),u=URL.createObjectURL(new Blob([s.vtt],{type:'text/vtt'}));trackUrls.push(u);t.kind='subtitles';t.label=s.label;t.src=u;return t}));
   V.src=pvUrl;V.load();V.playbackRate=V.defaultPlaybackRate=v.rate||1;$('rate').textContent=(v.rate||1)+'×';setCc(v.cc??-1);$('cc').hidden=!v.subs?.length;
-  V.play().catch(()=>{});try{navigator.mediaSession.metadata=new MediaMetadata({title:v.title,artist:v.by||'Carry-On',artwork:v.icon?[{src:artUrl(v.icon)}]:v.poster?[{src:v.poster}]:[]})}catch{}vput(v)}
+  V.play().catch(()=>{});try{navigator.mediaSession.metadata=new MediaMetadata({title:v.title,artist:v.by||'Carry-On',artwork:iconOf(v)?[{src:artUrl(iconOf(v))}]:v.poster?[{src:v.poster}]:[]})}catch{}vput(v)}
 V.onloadedmetadata=()=>{if(!pv)return;if(isFinite(V.duration))pv.dur=V.duration;if(pv.seen){pv.pos=0;pv.seen=false}if(pv.pos>5&&pv.pos<V.duration-5)V.currentTime=Math.max(0,pv.pos-3)};
 const keepPlace=()=>{if(!pv||!V.currentTime)return;pv.pos=V.currentTime;if(pv.dur&&pv.pos>pv.dur*.96)pv.seen=true;lastSave=Date.now();if(!pv.poster){const g=grab(V);if(g)pv.poster=g}return vput(pv).catch(()=>{})};
 V.ontimeupdate=()=>{if(Date.now()-lastSave>5000)keepPlace()};V.onpause=keepPlace;V.onended=()=>{keepPlace()};
@@ -342,4 +341,4 @@ $('cc').onclick=()=>{const n=V.textTracks.length,i=(pv.cc??-1)+1>=n?-1:(pv.cc??-
 addEventListener('keydown',e=>{if(!pv||$('dlg').open)return;if(e.key==='Escape'&&!document.fullscreenElement)closePlayer()});
 
 /* Anything still marked as downloading was cut off when the app closed. */
-(async()=>{try{const a=await db(['videos'],'readonly',t=>t.objectStore('videos').getAll());for(const v of a)if(v.state!=='done'&&v.state!=='stopped'&&!jobs.has(v.id)){v.state='stopped';v.why='Interrupted';await vput(v)}}catch{}drawVideos().catch(()=>{})})();
+(async()=>{try{const a=await db(['videos'],'readonly',t=>t.objectStore('videos').getAll());for(const v of a)if(v.state!=='done'&&v.state!=='stopped'&&!jobs.has(v.id)){v.state='stopped';v.why='Interrupted';await vput(v)}}catch{}drawVideos()?.catch?.(()=>{})})();

@@ -104,7 +104,7 @@ input[type=search]{width:100%;min-height:50px;padding:0 16px 0 48px;border:1px s
 .cloud{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.cloud .ghost{border-color:var(--line);background:var(--tint)}
 #wsel{border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 10px;margin-left:8px;background:var(--bg)}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:2;display:flex;justify-content:center;background:var(--panel);border-top:1px solid var(--line);padding:6px 0 calc(6px + var(--end))}
-nav.tabs button{width:50%;max-width:220px;color:var(--soft);font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button{width:38%;max-width:220px;color:var(--soft);font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px}
 nav.tabs [aria-current=page]{color:var(--accent)}
 
 /* reader */
@@ -158,6 +158,16 @@ blockquote.q{margin:0;padding:16px 0 8px;border-bottom:1px solid var(--line);whi
 input[type=search]::-webkit-search-cancel-button{display:none}.clr{position:relative;display:block;min-width:0}.clr.f{margin:4px 0 14px}.clr>input{width:100%;margin:0!important;padding-right:46px!important;text-overflow:ellipsis}.linkrow .clr{flex:1;margin:0}.look .clr{margin:0 0 8px}
 .wipe{position:absolute;right:0;top:0;bottom:0;min-width:46px;min-height:0;padding:0;font-size:0;display:flex;align-items:center;justify-content:center}.wipe::before{content:"✕";font:700 11px/22px system-ui;width:22px;height:22px;border-radius:50%;background:var(--soft);color:var(--bg);text-align:center}
 .clr>input:placeholder-shown~.wipe,.clr>input:disabled~.wipe{display:none}
+/* library layout */
+.tops{display:flex;gap:10px}#lbox{margin-top:14px}#lbox .clr.f{margin:0}#library .chips{padding:14px 20px 4px}#nowwrap{position:relative}#now{margin-top:14px}#now .still{flex:none;width:136px}#nowx{position:absolute;right:-18px;top:14px;width:44px;height:44px;min-width:0;padding:0;color:#fff;font-size:15px;opacity:.8}#now>div:last-child{padding-right:14px}
+#library .sec{margin:26px 0 0}#library .sec h2{font-size:22px}#library .grid{margin-top:12px}
+.rail.grid{display:flex;gap:14px;overflow-x:auto;margin:8px -20px 0!important;padding:4px 20px 10px;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding-left:20px}.rail::-webkit-scrollbar{display:none}.rail li{flex:none;width:112px;scroll-snap-align:start}.rail.wide li{width:164px}
+.stack .still,.stack .cover{box-shadow:5px -5px 0 -1px var(--line),10px -10px 0 -3px var(--tint)}.stack{padding-top:8px}
+.rows.grid{display:block}.rows li{border-bottom:1px solid var(--line)}.rows .tile{display:grid;grid-template-columns:96px 1fr;column-gap:14px;align-content:center;padding:10px 42px 10px 0;min-height:74px}.rows .tile>:first-child{grid-row:1/5;align-self:center}.rows .tile .cover{width:46px;font-size:6.6px;justify-self:center}.rows .tile b{margin:0;font-size:15px}.rows .tile .bar{width:100%}.rows .still em{display:none}#library #lq{padding-left:16px;border-radius:14px}.rows .dots{top:50%;margin-top:-20px;right:-6px}.rows .dots span{background:none;color:var(--soft)}
+#tools{display:flex;gap:10px;justify-content:space-between;margin-top:14px}#tools select{border:1px solid var(--line);border-radius:22px;background:var(--bg);padding:0 14px;min-height:44px}#tools .ghost{border-color:var(--line);min-height:44px}#fullnote:empty{display:none}#fullnote{margin-top:14px}
+#donebox{margin-top:26px;border-top:1px solid var(--line)}#donebox summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer;list-style:none}#donebox summary::after{content:"›";margin-left:auto;font-size:22px;transition:transform .2s}#donebox[open] summary::after{transform:rotate(90deg)}#donebox .tile{opacity:.75}
+#week{margin-top:24px;border-top:1px solid var(--line);border-bottom:0}
+nav.tabs #add{width:58px;height:46px;min-height:46px;flex:none;margin:0 6px;border-radius:23px;background:var(--accent);color:var(--onaccent);justify-content:center;align-self:center;padding:0}nav.tabs #add svg{stroke-width:2.2}
 /* storage */
 .meter{display:flex;gap:3px;height:12px;border-radius:6px;overflow:hidden;background:var(--line);margin:0 0 10px}.meter i{min-width:4px}.meter .v{background:var(--accent)}.meter .b{background:#3b6ea5}#dc .usedsum{font-size:24px;margin:6px 0 10px;font-family:var(--show)}
 .stores{margin-top:16px;border-top:1px solid var(--line)}.stores+*,.store{border-bottom:1px solid var(--line)}.store{display:flex;align-items:center;gap:10px;padding:10px 0}.store div{flex:1;min-width:0}.store b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;line-height:1.3;overflow-wrap:anywhere}.store .size{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:15px}.del{color:var(--accent);font-weight:600;padding:0 0 0 8px;flex:none}.del.armed{background:var(--accent);color:var(--onaccent);padding:0 12px;max-width:130px}#dc .ghost.armed{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}.cleanup .ghost{margin-top:12px}
@@ -182,14 +192,19 @@ input[type=search]::-webkit-search-cancel-button{display:none}.clr{position:rela
 </head>
 <body>
 <main id="library" class="screen">
-  <div class="head"><h1>Library</h1><button class="round" id="add" aria-label="Add a book, blog or video"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+  <div class="head"><h1>Library</h1><div class="tops"><button class="round" id="lfind" aria-label="Search your library" hidden><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button><button class="round" id="lmore" aria-label="Library options" hidden><svg viewBox="0 0 24 24" style="stroke-width:3"><path d="M6 12h0M12 12h0M18 12h0"/></svg></button></div></div>
   <p class="hint" id="status" role="status">Preparing for offline use…</p>
-  <button id="now" hidden></button>
-  <div id="week" hidden><div><strong id="mins"></strong><span class="hint">read this week</span></div><div id="days" aria-hidden="true"></div></div>
+  <div id="lbox" hidden><input id="lq" type="search" class="field" placeholder="Search your library" aria-label="Search your library" autocomplete="off" enterkeyhint="search"></div>
+  <div class="chips" id="kinds" role="group" aria-label="Show" hidden></div>
+  <div id="shelfarea">
+  <div id="nowwrap" hidden><button id="now" hidden></button><button id="nowx" aria-label="Hide from the top">✕</button></div>
   <div id="empty" hidden><div id="fan"></div><h2>Pack a book for the flight</h2><p>Choose from over 500,000 free books, or add your own books, blogs and videos.</p><div class="acts"><button class="main" id="toD">Browse books</button><button class="ghost" id="add2">Add your own</button></div></div>
-  <ul id="books" class="grid"></ul>
-  <div id="vids" hidden><div class="sec"><div><h2>Videos</h2><p class="hint" id="vroom"></p></div></div><ul id="vgrid" class="grid wide"></ul></div>
-  <button id="store" class="ghost" style="margin-top:28px" hidden>Storage</button>
+  <div id="vids" hidden><div class="sec"><h2>Videos</h2><button>See all</button></div><ul id="vgrid" class="grid wide"></ul></div>
+  <div id="bookwrap" hidden><div class="sec"><h2>Books</h2><button>See all</button></div><ul id="books" class="grid"></ul></div>
+  <div id="blogwrap" hidden><div class="sec"><h2>Blogs and pages</h2><button>See all</button></div><ul id="blogs" class="grid"></ul></div>
+  <div id="full" hidden><div id="tools"><select id="order" aria-label="Order"></select><button id="asrows" class="ghost">Show as list</button></div><p class="hint" id="fullnote" role="status"></p><ul id="fullgrid" class="grid"></ul><details id="donebox" hidden><summary></summary><ul id="fulldone" class="grid"></ul></details></div>
+  <div id="week" hidden><div><strong id="mins"></strong><span class="hint">read this week</span></div><div id="days" aria-hidden="true"></div></div>
+  </div>
   <input id="vfile" type="file" accept="video/*,.mp4,.m4v,.mov,.webm" multiple hidden><input id="sfile" type="file" accept=".srt,.vtt,text/vtt,text/plain" hidden>
   <input id="file" type="file" accept=".epub,.txt,application/epub+zip,text/plain" multiple hidden>
 </main>
@@ -226,7 +241,7 @@ input[type=search]::-webkit-search-cancel-button{display:none}.clr{position:rela
   <div class="vacts"><button id="back15">Back 15 s</button><button id="rate" aria-label="Playback speed">1×</button><button id="fwd15">Skip 15 s</button></div>
   <div class="vacts"><button id="cc" hidden></button></div><p id="vnote" role="alert"></p>
 </section>
-<nav class="tabs" id="tabs"><button id="tabL" aria-current="page"><svg viewBox="0 0 24 24"><path d="M5 4v16M9 4v16M13 5l5 15M5 4h4M5 20h4M13 5l3-1 5 15-3 1"/></svg>Library</button><button id="tabD"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>Discover</button></nav>
+<nav class="tabs" id="tabs"><button id="tabL" aria-current="page"><svg viewBox="0 0 24 24"><path d="M5 4v16M9 4v16M13 5l5 15M5 4h4M5 20h4M13 5l3-1 5 15-3 1"/></svg>Library</button><button id="add" aria-label="Add a book, blog or video"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="tabD"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>Discover</button></nav>
 
 <section id="reader" hidden>
   <div class="top"><button id="back" aria-label="Back to library"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><span id="title"></span><button id="look" aria-label="Text size and theme" style="font:400 20px var(--show)">Aa</button></div>
@@ -416,23 +431,8 @@ const perMin=zh=>zh?350:1300;
 /* Redraws only the tiles that changed, so covers do not flash and nothing jumps. */
 function keyed(box,items,id,sig,make){const old=box._tiles||new Map(),now=new Map(),nodes=items.map(x=>{const k=id(x),s=sig(x);let t=old.get(k);if(!t||t.s!==s){const keep=coverUrls;coverUrls=[];t={s,node:make(x),urls:coverUrls};coverUrls=keep}now.set(k,t);return t.node});
   for(const [k,t] of old)if(now.get(k)!==t)t.urls.forEach(URL.revokeObjectURL);box._tiles=now;if(nodes.length!==box.children.length||nodes.some((n,i)=>box.children[i]!==n))box.replaceChildren(...nodes)}
-async function showLibrary(){
-  await loadScript();const list=(await states()).sort((a,b)=>b.opened-a.opened);
-  const cur=list.find(s=>s.pct>0&&s.pct<.97)||list.find(s=>s.pct===0);
-  $('empty').hidden=!!list.length;$('now').hidden=!cur;drawWeek();
-  if(!list.length&&!$('fan').childElementCount)$('fan').replaceChildren(...[{title:'浮生六記',author:'沈復'},{id:'jules-verne_around-the-world-in-eighty-days_george-makepeace-towle',title:'Around the World in Eighty Days',author:'Jules Verne',lang:'en'},{title:'西遊記',author:'吳承恩'}].map(coverOf));
-  const look=s=>[s.id,s.title,s.author,Math.round(s.pct*100),prefs.hans,s.len,s.cover?.data?.byteLength,s.ext].join('|'),now=cur&&look(cur);
-  if(cur&&$('now')._s!==now){const old=$('now')._u||[],keep=coverUrls;coverUrls=[];const m=el('div'),pct=Math.round(cur.pct*100),n=$('now');n.style.setProperty('--c',tone(cur.title));
-    const mins=cur.len?Math.round(cur.len*(1-cur.pct)/perMin(cur.zh)):0,bar=el('div',null,'bar'),i=el('i');i.style.width=pct+'%';bar.append(i);
-    m.append(el('span',pct?'Continue reading':'Ready to start'),el('b',T(cur.title)),el('span',[T(cur.author),pct?pct+'%':'',mins?longTime(mins)+' left':''].filter(Boolean).join(' · ')));
-    if(pct)m.append(bar);m.append(el('span',pct?'Continue':'Start','go'));n.replaceChildren(coverOf(cur),m);n.onclick=()=>openBook(cur.id);n._s=now;n._u=coverUrls;coverUrls=keep;old.forEach(URL.revokeObjectURL)}
-  const only=cur&&list.length===1;
-  keyed($('books'),list,s=>s.id,s=>(only?'only|':'')+look(s),s=>{const li=el('li');
-    if(only){const b=el('button','Book options','ghost');b.style.cssText='margin-top:16px;white-space:nowrap';b.onclick=()=>manage(s);li.append(b);return li}
-    const pct=Math.round(s.pct*100),x=el('button',null,'dots'),d=el('span');d.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 12h0M12 12h0M18 12h0"/></svg>';x.append(d);x.setAttribute('aria-label','Options for '+s.title);x.onclick=()=>manage(s);
-    li.append(tile(s,pct>=97?'Finished':pct?pct+'%':'New',()=>openBook(s.id),s.pct<.97?s.pct:0),x);return li});
-  await window.drawVideos?.().catch(()=>{});
-}
+/* Drawn by library.js */
+async function showLibrary(){await loadScript();return window.renderLibrary?.()}
 const longTime=m=>m<60?Math.max(1,m)+' min':Math.round(m/60)+(Math.round(m/60)===1?' hour':' hours');
 async function store(b,{file,ext,cat}={}){
   const id=Date.now()+'-'+Math.random().toString(36).slice(2),sample=(b.chapters[Math.floor(b.chapters.length/2)]?.html||'').replace(/<[^>]+>/g,'').slice(0,2000);
@@ -458,7 +458,7 @@ function rename(s,where='state'){
   t.value=T(s.title);a.value=T(s[by]);for(const [i,l] of [[t,lt],[a,la]]){i.className='field';i.maxLength=200;i.autocomplete='off';l.append(i)}
   const check=()=>ok.disabled=!t.value.trim();t.oninput=check;f.append(lt,la,ok);
   f.onsubmit=async e=>{e.preventDefault();const title=t.value.trim();if(!title)return;
-    try{const now=await db([where],'readonly',x=>x.objectStore(where).get(s.id));await db([where],'readwrite',x=>x.objectStore(where).put({...now,title,[by]:a.value.trim()}));$('dlg').close();await showLibrary();toast('Renamed')}catch{toast('The new name could not be saved.')}};
+    try{const now=await db([where],'readonly',x=>x.objectStore(where).get(s.id));await db([where],'readwrite',x=>x.objectStore(where).put({...now,was:undefined,title,[by]:a.value.trim()}));$('dlg').close();await showLibrary();toast('Renamed')}catch{toast('The new name could not be saved.')}};
   sheet('Rename',f);t.focus()}
 $('add').onclick=$('add2').onclick=()=>addSheet();$('toD').onclick=()=>tab('D');
 $('file').onchange=async e=>{
@@ -520,7 +520,7 @@ function tab(t){const was=here();remember();
     scrollTo(0,places[t]);slideIn($(SCREEN[t]),was?t==='D'?'from-r':'from-l':'rise')}
   /* Let the switch show first, then refresh. */
   return new Promise(r=>requestAnimationFrame(()=>setTimeout(r))).then(()=>t==='L'?showLibrary():showDiscover())}
-for(const k of 'LD')$('tab'+k).onclick=()=>here()===k?scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}):tab(k);
+for(const k of 'LD')$('tab'+k).onclick=()=>here()===k?k==='L'&&scrollY<5&&lib.kind!=='all'?(lib.kind='all',showLibrary()):scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}):tab(k);
 $('prev').onclick=()=>show(st.ch-1);$('next').onclick=()=>show(st.ch+1);$('on').onclick=()=>st.ch<book.chapters.length-1?show(st.ch+1):leave();
 $('scrub').oninput=e=>$('pct').textContent=Math.round(e.target.value/10)+'%';
 $('scrub').onchange=e=>{const x=e.target.value/1000*total;let c=sums.findIndex((s,i)=>x<s+book.chapters[i].len);if(c<0)c=sums.length-1;show(c,Math.min(1,(x-sums[c])/book.chapters[c].len))};
@@ -603,7 +603,6 @@ $('look').onclick=function draw(){
   row('Theme',Object.entries(THEMES).map(([k,[n,b,f]])=>[n,k,b,f]),'theme');row('Font',[['Serif','serif'],['Sans','sans']],'font');row('Line spacing',[['Compact',1.45],['Normal',1.62],['Airy',1.85]],'lead');
   sheet('Reading view',...nodes)};
 applyPrefs();
-showLibrary().catch(()=>toast('Storage is unavailable. Private browsing can cause this.'));
 
 /* ---------- discover: suggestions worked out on the phone, nothing is sent anywhere ---------- */
 const WPM=230,STOP=new Set('the a an and or of in on to his her he she they it its is are was were be with for from by as at that this who which their them into but not has have had one two when while after about through story novel book first most more than all only also published written author work fiction literature century'.split(' '));
@@ -1062,5 +1061,6 @@ else $('status').textContent='Offline mode works once this is hosted on GitHub P
 </script>
 <script src="stream.js"></script>
 <script src="video.js"></script>
+<script src="library.js"></script>
 </body>
 </html>
