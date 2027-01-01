@@ -97,10 +97,36 @@ async function findOnPage(url,say){
     say('Looking inside the player…');try{const t=await webGet(f.href,say),g=linksIn(t,f.href);for(const [u,w] of g.found)all.set(u,w);if(!all.size&&depth<2)await look(g.frames,depth+1)}catch(e){if(e instanceof NeedReader)throw e}if(all.size)return}};
   if(!all.size)await look(here.frames.length?here.frames:first.frames,1);
   return {list:[...all].sort((a,b)=>b[1]-a[1]).map(x=>x[0]).slice(0,12),locked,tube,title:here.title||first.title,img:here.img||first.img,blob:here.blob}}
-async function readRendered(url,say){if(!prefs.reader)throw new NeedReader();const was=viaReader,gap=lastRead+3100-Date.now();if(gap>0)await sleep(gap);lastRead=Date.now();say('Letting the page load…');const r=await fetch('https://r.jina.ai/'+url,{headers:{'x-return-format':'html','x-with-iframe':'true','x-timeout':'20'},signal:AbortSignal.timeout?.(60000)});viaReader=was;if(!r.ok)throw Error('That page could not be read.');return r.text()}
+async function readRendered(url,say){if(!prefs.reader)throw new NeedReader();const was=viaReader,gap=lastRead+3100-Date.now();if(gap>0)await sleep(gap);lastRead=Date.now();say('Letting the page load…');const r=await fetch('https://r.jina.ai/'+url,{headers:{'x-return-format':'html'},signal:AbortSignal.timeout?.(60000)});viaReader=was;if(!r.ok)throw Error('That page could not be read.');return r.text()}
 /* Can the app itself fetch this file? Many sites only allow their own pages to. */
-async function tryFile(u){if(/\.m3u8/i.test(u)){const i=await streamInfo(u);return {dur:i.dur,options:i.options}}
-  const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok||/text\/|json/.test(r.headers.get('content-type')||''))throw Error('refused');return {dur:0,options:[{url:u,size:+r.headers.get('content-length')||0,height:0,type:typeOf(u)}]}}finally{clearTimeout(t);c.abort()}}
+async function tryFile(u){const stream=async()=>{const i=await streamInfo(u);return {dur:i.dur,options:i.options}};if(/\.m3u8/i.test(u))return stream();
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);try{const r=await fetch(u,{signal:c.signal});if(/mpegurl/i.test(r.headers.get('content-type')||''))return await stream();if(!r.ok||/text\/|json/.test(r.headers.get('content-type')||''))throw Error('refused');return {dur:0,options:[{url:u,size:+r.headers.get('content-length')||0,height:0,type:typeOf(u)}]}}finally{clearTimeout(t);c.abort()}}
+function saveByHand(list){const ol=el('ol'),out=[el('p','Found it, but this site does not let other apps download the file directly. You can still save it yourself:'),ol];for(const t of ['Open the video with the button below.','Tap Share, then Save to Files.','Come back, tap + and choose Video from this phone.'])ol.append(el('li',t));
+  list.slice(0,3).forEach((u,i)=>{const a=el('a',list.length>1?'Open video '+(i+1):'Open the video','main linkbtn');a.href=u;a.target='_blank';a.rel='noopener noreferrer';out.push(a)});return out}
+/* An address that is known to be the video itself. */
+async function directVideo(u,title){const box=el('div'),host=new URL(u).hostname.replace(/^www\./,'');title||='Video from '+host;box.append(el('p','Checking the video…','hint'));sheet(title,box);
+  try{const x=await tryFile(u);if(box.isConnected)videoSheet({src:'page',id:u,title,by:host,data:{link:u,videos:[{title,dur:x.dur,options:x.options,subs:[]}]}})}
+  catch(e){if(box.isConnected)box.replaceChildren(...(e instanceof StreamError?[el('p',e.message)]:/\.m3u8/i.test(u)?[el('p','Found the video, but this site only lets its own page play it, so it cannot be saved here.')]:saveByHand([u])))}}
+
+/* ---------- a Safari bookmark that reads the video's hidden address after the person presses play ----------
+   Runs only when tapped, only on the page being viewed, and sends nothing anywhere. */
+function finder(){
+  const old=document.getElementById('carryon-box');if(old)old.remove();
+  const found=new Map(),put=(u,w)=>{try{const x=new URL(u,location.href);if(/^https?:$/.test(x.protocol)&&!/doubleclick|googlesyndication|\/ads?[\/_.-]/i.test(x.href))found.set(x.href,Math.max(found.get(x.href)||0,w))}catch(e){}};let locked=false,playing=false;
+  const scan=(d,w)=>{d.querySelectorAll('video').forEach(v=>{playing=true;if(v.mediaKeys||v.webkitKeys)locked=true;put(v.currentSrc||v.src||'x:',5);v.querySelectorAll('source').forEach(s=>put(s.src,4))});w.performance.getEntriesByType('resource').forEach(e=>{if(/\.(m3u8|mp4|m4v|mov)(?=$|[?#&])/i.test(e.name))put(e.name,/m3u8/i.test(e.name)?4:3)})};
+  const frames=[];scan(document,window);document.querySelectorAll('iframe').forEach(f=>{try{if(!f.contentDocument)throw 0;scan(f.contentDocument,f.contentWindow)}catch(e){const r=f.getBoundingClientRect();if(/^http/.test(f.src)&&r.width>200&&r.height>100)frames.push(f.src)}});
+  const mk=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;e.style.cssText=c||'';return e},B='display:block;width:100%;box-sizing:border-box;margin:12px 0 0;padding:13px;border:0;border-radius:24px;background:#bf321e;color:#fff;font:600 16px system-ui;text-align:center;text-decoration:none',box=mk('div','','position:fixed;left:0;right:0;bottom:0;z-index:2147483647;background:#fff;color:#15202e;padding:18px 20px 30px;border-radius:20px 20px 0 0;box-shadow:0 -4px 30px #0008;font:16px/1.45 system-ui;text-align:left;max-height:70vh;overflow:auto');box.id='carryon-box';
+  const list=[...found].sort((a,b)=>b[1]-a[1]).map(x=>x[0]).slice(0,4);
+  const copy=(u,b)=>{const t=u.split('#')[0]+'#carryon='+encodeURIComponent(document.title.slice(0,120));const ok=()=>{b.textContent='Copied. Now paste it in Carry-On'};try{navigator.clipboard.writeText(t).then(ok,()=>prompt('Copy this address',t))}catch(e){prompt('Copy this address',t)}};
+  if(locked)box.append(mk('b','This video is copy-protected, so it cannot be saved.'));
+  else if(list.length){box.append(mk('b','Found the video'));list.forEach((u,i)=>{const b=mk('button',list.length>1?'Copy '+(i+1)+': '+new URL(u).pathname.split('/').pop().slice(0,28):'Copy video address',B);b.onclick=()=>copy(u,b);box.append(b)})}
+  else if(frames.length){box.append(mk('b','The player is on another page'),mk('div','Open it, press play there, then tap this bookmark again.'));frames.slice(0,3).forEach((u,i)=>{const a=mk('a','Open the player'+(frames.length>1?' '+(i+1):''),B);a.href=u;box.append(a)})}
+  else box.append(mk('b',playing?'The video hides its address':'No video yet'),mk('div',playing?'This page does not show where its video comes from, so it cannot be saved this way.':'Press play first. When it starts, leave full screen and tap this bookmark again.'));
+  const x=mk('button','Close','display:block;width:100%;margin-top:8px;padding:12px;border:0;background:none;color:#5a6677;font:16px system-ui');x.onclick=()=>box.remove();box.append(x);document.body.append(box)}
+const bookmark=()=>'javascript:'+encodeURIComponent('('+finder.toString().replace(/\n\s*/g,' ')+')()');
+function tapHelp(){const c=el('button','Copy the bookmark code','main'),ol=(...t)=>{const o=el('ol');for(const x of t)o.append(el('li',x));return o};
+  c.onclick=async()=>{try{await navigator.clipboard.writeText(bookmark());c.textContent='Copied'}catch{toast('Copying was blocked. Try again.')}};
+  sheet('Videos that load after a tap',el('p','Some pages reveal the video only once you press play. A small Safari bookmark can read its address at that moment. It runs only when you tap it and sends nothing anywhere.'),el('h3','Set up once'),c,ol('In Safari, open any page. Tap Share, then Add Bookmark. Name it Find video and save.','Open your bookmarks, tap Edit, then Find video.','Delete its address, paste the code, and tap Done.'),el('h3','Each time'),ol('Open the page in Safari and press play.','When it starts, leave full screen.','Open your bookmarks and tap Find video.','Tap Copy video address, come back here and paste it under + , Video from a web page.'))}
 async function pageVideo(url){
   const box=el('div'),note=el('p','Looking for the video on that page…','hint');note.setAttribute('role','status');box.append(note);sheet('Video from a page',box);const say=m=>note.textContent=m;let d;
   try{d=await findOnPage(url,say)}catch(e){if(!box.isConnected)return;if(e instanceof NeedReader){const ok=el('button','Allow and continue','main');ok.onclick=()=>{prefs.reader=true;applyPrefs();pageVideo(url)};return box.replaceChildren(el('p','Most sites stop apps from reading their pages directly. Carry-On can use Jina Reader, a free outside service, to open the page for you. It sees the page address, but not your library. Avoid private or login-only links.'),ok)}note.textContent=navigator.onLine?'That page could not be opened. It may need a login, or block outside readers.':'You are offline.';return}
@@ -109,22 +135,23 @@ async function pageVideo(url){
   if(!box.isConnected)return;
   if(ready.length){let host=new URL(url).hostname.replace(/^www\./,''),name=d.title||host,img='';try{img=d.img&&new URL(d.img,url).href}catch{}return videoSheet({src:'page',id:url,title:name,by:host,img,data:{link:url,videos:ready.map((r,i)=>({title:ready.length>1?'Video '+(i+1)+(r.dur?'':' · '+decodeURIComponent(r.u.split(/[?#]/)[0].split('/').pop()).slice(0,60)):name,dur:r.dur,subs:[],options:r.options}))}})}
   const nodes=[];const plain=blocked.filter(u=>!/\.m3u8/i.test(u));
-  if(plain.length){nodes.push(el('p','Found it, but this site does not let other apps download the file directly. You can still save it yourself:'));const ol=el('ol');for(const t of ['Open the video with the button below.','Tap Share, then Save to Files.','Come back, tap + and choose Video from this phone.'])ol.append(el('li',t));nodes.push(ol);plain.slice(0,3).forEach((u,i)=>{const a=el('a',plain.length>1?'Open video '+(i+1):'Open the video','main linkbtn');a.href=u;a.target='_blank';a.rel='noopener noreferrer';nodes.push(a)})}
+  if(plain.length)nodes.push(...saveByHand(plain));
   else nodes.push(el('p',why||(blocked.length?'Found the video, but this site only lets its own page play it, so it cannot be saved here.':d.locked?'The video on that page comes from '+d.locked+', which does not let other apps download it. Use the download button in its own app.':'No video address could be found on that page. It may need a login, be copy-protected, or only load after a tap.')));
   if(!plain.length&&!why&&!d.locked&&!blocked.length)nodes.push(el('p','If the page has several videos, open the one you want first and copy that address.'));
+  if(!d.locked&&!plain.length&&!why){const b=el('button','It only loads after a tap','main');b.style.marginTop='14px';b.onclick=tapHelp;nodes.push(b)}
   box.replaceChildren(...nodes)}
 
 /* ---------- links ---------- */
 const LOCKED=/(^|\.)(youtube\.com|youtu\.be|netflix\.com|bilibili\.com|b23\.tv|iq(iyi)?\.com|youku\.com|v\.qq\.com|disneyplus\.com|primevideo\.com|tiktok\.com|douyin\.com|instagram\.com|facebook\.com|vimeo\.com|viu\.com)$/i;
-async function pageStream(u){const box=el('div');box.append(el('p','Checking the stream…','hint'));sheet('Video stream',box);try{const i=await streamInfo(u.href);if(box.isConnected)videoSheet({src:'page',id:u.href,title:'Video from '+u.hostname,by:u.hostname,data:{link:u.href,videos:[{title:'Video from '+u.hostname,dur:i.dur,options:i.options,subs:[]}]}})}catch(e){if(box.isConnected)box.replaceChildren(el('p',e instanceof StreamError?e.message:'This site only lets its own page play that stream, so it cannot be saved here.'))}}
 async function openVideoLink(text){
   let u;try{u=new URL(text)}catch{return toast('That does not look like a web address.')}let m;
   if(LOCKED.test(u.hostname))return sheet('This site doesn’t allow it',el('p',u.hostname.replace(/^www\./,'')+' does not let other apps download its videos. For flights, use the download button in its own app.'),el('p','If you already have the video as a file, add it from Library with the + button.'));
+  if(m=/^#carryon=(.*)$/.exec(u.hash)){u.hash='';let t='';try{t=decodeURIComponent(m[1]).trim()}catch{}return directVideo(u.href,t)}
   if(/archive\.org$/.test(u.hostname)&&(m=/\/(?:details|download|embed)\/([^\/?#]+)/.exec(u.pathname)))return videoSheet({src:'ia',id:decodeURIComponent(m[1]),title:decodeURIComponent(m[1]),img:'https://archive.org/services/img/'+m[1]});
   if(/images\.nasa\.gov$/.test(u.hostname)&&(m=/\/details[\/-]([^?#]+)/.exec(u.pathname)))return videoSheet({src:'nasa',id:decodeURIComponent(m[1]),title:decodeURIComponent(m[1]),by:'NASA'});
   if(/(wikimedia|wikipedia)\.org$/.test(u.hostname)&&(m=/\/wiki\/(File:[^?#]+)/.exec(u.pathname)))return videoSheet({src:'commons',id:decodeURIComponent(m[1]).replace(/_/g,' '),title:decodeURIComponent(m[1]).slice(5).replace(/_/g,' ')});
-  if(/\.m3u8$/i.test(u.pathname))return pageStream(u);
-  if(VFILE.test(u.pathname))return videoSheet({src:'file',id:u.href,url:u.href,title:decodeURIComponent(u.pathname.split('/').pop()).replace(VFILE,'').replace(/[_]+/g,' '),by:u.hostname});
+  if(/\.m3u8$/i.test(u.pathname))return directVideo(u.href);
+  if(VFILE.test(u.pathname))return directVideo(u.href,decodeURIComponent(u.pathname.split('/').pop()).replace(VFILE,'').replace(/[_]+/g,' '));
   if(m=/^\/(?:w|videos\/watch|videos\/embed)\/([\w-]{20,})/.exec(u.pathname))return videoSheet({src:'tube',host:u.host,id:m[1],title:'Video',by:u.host});
   return pageVideo(u.href)}
 
