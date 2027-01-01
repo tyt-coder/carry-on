@@ -1,6 +1,6 @@
 // Keeps the app itself on the phone so it opens in airplane mode.
 // Downloaded books live in the browser database, so they are not cached twice here.
-const CACHE = 'carry-on-reader-v19';
+const CACHE = 'carry-on-reader-v20';
 const FILES = ['./', 'index.html', 'video.js', 'stream.js', 'icon.png', 'catalog.json', 'simplified.json', 'traditional.json', 'young-serif.woff'];
 
 self.addEventListener('install', e =>
@@ -14,8 +14,10 @@ self.addEventListener('activate', e =>
 // A web page may only replace the saved app if it really is the app, not an error, login or Wi-Fi page.
 async function genuine(r) {
   if (!r.ok || r.redirected) return false;
-  const page = (r.headers.get('content-type') || '').includes('text/html');
-  return !page || (await r.clone().text()).includes('<title>Carry-On</title>');
+  const type = r.headers.get('content-type') || '', path = new URL(r.url).pathname;
+  if (type.includes('text/html')) return (await r.clone().text()).includes('<title>Carry-On</title>');
+  if (path.endsWith('.json')) try { await r.clone().json(); return true; } catch { return false; }
+  return !path.endsWith('.js') || !(await r.clone().text()).trimStart().startsWith('<');
 }
 
 // Answer from the phone first, then refresh the saved copy when online.

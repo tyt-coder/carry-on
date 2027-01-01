@@ -130,10 +130,19 @@ nav.tabs [aria-current=page]{color:var(--accent)}
 .turn{animation:turn .2s ease}@keyframes turn{from{opacity:.25}}
 
 dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:640px;max-height:86vh;background:var(--panel);color:var(--ink);border-radius:22px 22px 0 0;overscroll-behavior:contain}
-dialog[open]{animation:up .26s cubic-bezier(.2,.8,.3,1)}@keyframes up{from{transform:translateY(40%);opacity:.4}}
+dialog{position:fixed;inset:auto 0 0;z-index:8;transform:translateY(28%);opacity:0;pointer-events:none;transition:transform .2s ease-in,opacity .18s ease-in,display .2s allow-discrete}
+dialog[open]{transform:none;opacity:1;pointer-events:auto;transition:transform .2s cubic-bezier(.2,.8,.3,1),opacity .2s;animation:up .28s cubic-bezier(.2,.8,.3,1)}@keyframes up{from{transform:translateY(40%);opacity:.4}}
+dialog[open]::backdrop{animation:dim .22s ease}@keyframes dim{from{opacity:0}}body:has(#dlg[open]){overflow:hidden}
+.grip{position:absolute;left:50%;top:6px;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:var(--line)}
+/* motion */
+.from-r{animation:from-r .2s cubic-bezier(.2,.7,.3,1)}.from-l{animation:from-l .2s cubic-bezier(.2,.7,.3,1)}.rise{animation:rise .2s cubic-bezier(.2,.7,.3,1)}
+@keyframes from-r{from{opacity:.2;transform:translateX(22px)}}@keyframes from-l{from{opacity:.2;transform:translateX(-22px)}}@keyframes rise{from{opacity:.2;transform:translateY(12px)}}
+button{transition:opacity .15s,background-color .15s,color .15s,transform .15s}button:active{opacity:.6}.tile:active,.main:not(#save):active,.ghost:active,.round:active,#now:active{transform:scale(.97);opacity:.85}
+.seg.slide{position:relative}.slide::before{content:"";position:absolute;left:3px;top:3px;bottom:3px;width:calc(50% - 3px);border-radius:21px;background:var(--panel);box-shadow:0 1px 4px #0003;transition:transform .22s cubic-bezier(.2,.8,.3,1)}.slide.right::before{transform:translateX(100%)}.slide button{position:relative}.slide [aria-pressed=true]{background:none;box-shadow:none}
+.shelf{content-visibility:auto;contain-intrinsic-size:auto 250px}nav.tabs svg{transition:transform .2s cubic-bezier(.3,1.6,.5,1)}nav.tabs [aria-current=page] svg{transform:translateY(-1px) scale(1.08)}
 dialog::backdrop{background:#0008}
 .sheet{padding:0 20px calc(26px + var(--end))}
-.sheet>.head{position:sticky;top:0;background:var(--panel);padding:14px 0 8px;z-index:4}
+.sheet>.head{position:sticky;top:0;background:var(--panel);padding:18px 0 8px;z-index:4}
 .sheet h2{font-size:22px;line-height:1.2;margin:0}
 .row{display:flex;gap:10px;margin:8px 0 18px;align-items:center}.row button{flex:1;border:1px solid var(--line);padding:0 6px}
 .row [aria-pressed=true]{border:2px solid var(--accent);font-weight:700}
@@ -150,8 +159,8 @@ input[type=search]::-webkit-search-cancel-button{display:none}.clr{position:rela
 .wipe{position:absolute;right:0;top:0;bottom:0;min-width:46px;min-height:0;padding:0;font-size:0;display:flex;align-items:center;justify-content:center}.wipe::before{content:"✕";font:700 11px/22px system-ui;width:22px;height:22px;border-radius:50%;background:var(--soft);color:var(--bg);text-align:center}
 .clr>input:placeholder-shown~.wipe,.clr>input:disabled~.wipe{display:none}.paste{position:absolute;right:5px;top:50%;transform:translateY(-50%);min-height:38px;padding:0 12px;border-radius:10px;background:var(--tint);color:var(--accent);font-weight:600;font-size:15px}.clr>input:not(:placeholder-shown)~.paste,.clr>input:disabled~.paste{display:none}.clr>input[type=url]:placeholder-shown{padding-right:78px!important}
 /* storage */
-.meter{display:flex;gap:3px;height:12px;border-radius:6px;overflow:hidden;background:var(--line);margin:0 0 10px}.meter i{min-width:4px}.meter .v{background:var(--accent)}.meter .b{background:#3b6ea5}#dc .lead{font-size:24px;margin:6px 0 10px;font-family:var(--show)}
-.stores{margin-top:16px;border-top:1px solid var(--line)}.stores+*,.store{border-bottom:1px solid var(--line)}.store{display:flex;align-items:center;gap:10px;padding:10px 0}.store div{flex:1;min-width:0}.store b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;line-height:1.3;overflow-wrap:anywhere}.store .size{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:15px}.del{color:var(--accent);font-weight:600;padding:0 0 0 8px;flex:none}.del.armed{background:var(--accent);color:var(--onaccent);padding:0 12px;max-width:130px}#dc .ghost.armed{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}#dc .ghost{margin-top:12px}.thumbacts .ghost{margin-top:0!important}
+.meter{display:flex;gap:3px;height:12px;border-radius:6px;overflow:hidden;background:var(--line);margin:0 0 10px}.meter i{min-width:4px}.meter .v{background:var(--accent)}.meter .b{background:#3b6ea5}#dc .usedsum{font-size:24px;margin:6px 0 10px;font-family:var(--show)}
+.stores{margin-top:16px;border-top:1px solid var(--line)}.stores+*,.store{border-bottom:1px solid var(--line)}.store{display:flex;align-items:center;gap:10px;padding:10px 0}.store div{flex:1;min-width:0}.store b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;line-height:1.3;overflow-wrap:anywhere}.store .size{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:15px}.del{color:var(--accent);font-weight:600;padding:0 0 0 8px;flex:none}.del.armed{background:var(--accent);color:var(--onaccent);padding:0 12px;max-width:130px}#dc .ghost.armed{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}.cleanup .ghost{margin-top:12px}
 /* thumbnails */
 .find-box>svg{z-index:1}.still.thumbnow{width:170px}.thumbacts{position:sticky;bottom:0;background:var(--panel);padding:12px 0 6px;z-index:3}
 .still{container-type:inline-size}.art{width:100%;height:100%;display:grid;place-items:center;color:#fff;font:600 30cqw/1 system-ui;overflow:hidden;white-space:nowrap}.art.long{font-size:20cqw}.art svg{width:36cqw;height:36cqw;stroke-width:1.5}
@@ -185,7 +194,7 @@ input[type=search]::-webkit-search-cancel-button{display:none}.clr{position:rela
 
 <section id="discover" class="screen" hidden>
   <div class="head"><h1>Discover</h1><button class="ghost" id="script" hidden></button></div>
-  <div class="seg" role="group" aria-label="What to find"><button id="mBooks" aria-pressed="true">Books</button><button id="mVideos" aria-pressed="false">Videos</button></div>
+  <div class="seg slide" id="modes" role="group" aria-label="What to find"><button id="mBooks" aria-pressed="true">Books</button><button id="mVideos" aria-pressed="false">Videos</button></div>
   <div id="bookside">
   <div class="find-box"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="q" type="search" placeholder="Title, author, 书名 or link" aria-label="Search books" autocomplete="off" enterkeyhint="search"></div>
   <div id="suggest">
@@ -227,7 +236,7 @@ input[type=search]::-webkit-search-cancel-button{display:none}.clr{position:rela
   <button id="save" class="main" hidden>Save quote</button>
 </section>
 
-<dialog id="dlg" aria-labelledby="dt"><div class="sheet"><div class="head"><h2 id="dt"></h2><button id="close">Done</button></div><div id="dc"></div></div></dialog>
+<dialog id="dlg" aria-labelledby="dt"><div class="sheet"><div class="head"><i class="grip" aria-hidden="true"></i><h2 id="dt"></h2><button id="close">Done</button></div><div id="dc"></div></div></dialog>
 <div id="toast" role="alert" hidden></div>
 
 <script>
@@ -385,7 +394,7 @@ function coverOf(b){let src=b.art;
   if(b.cover?.data){src=URL.createObjectURL(new Blob([b.cover.data],{type:b.cover.type}));coverUrls.push(src)}
   else if(!src&&b.lang==='en'&&!b.src)src='covers/'+b.id+'.jpg';
   if(!src)return drawn(b);
-  const c=el('img',null,'cover');c.alt='';c.loading='lazy';c.src=src;c.onerror=()=>c.replaceWith(drawn(b));return c}
+  const c=el('img',null,'cover');c.alt='';c.loading='lazy';c.decoding='async';c.src=src;c.onerror=()=>c.replaceWith(drawn(b));return c}
 function tile(b,sub,open,pct){const t=el('button',null,'tile');t.append(coverOf(b),el('b',T(b.title)));if(sub)t.append(el('span',T(sub)));
   if(pct>0){const r=el('div',null,'bar'),i=el('i');i.style.width=Math.max(3,pct*100)+'%';r.append(i);t.append(r)}t.onclick=open;return t}
 
@@ -402,20 +411,25 @@ function drawWeek(){const d=[...Array(7)].map((_,i)=>{const x=new Date();x.setDa
 /* ---------- library ---------- */
 const states=()=>db(['state'],'readonly',t=>t.objectStore('state').getAll());
 const perMin=zh=>zh?350:1300;
+/* Redraws only the tiles that changed, so covers do not flash and nothing jumps. */
+function keyed(box,items,id,sig,make){const old=box._tiles||new Map(),now=new Map(),nodes=items.map(x=>{const k=id(x),s=sig(x);let t=old.get(k);if(!t||t.s!==s){const keep=coverUrls;coverUrls=[];t={s,node:make(x),urls:coverUrls};coverUrls=keep}now.set(k,t);return t.node});
+  for(const [k,t] of old)if(now.get(k)!==t)t.urls.forEach(URL.revokeObjectURL);box._tiles=now;if(nodes.length!==box.children.length||nodes.some((n,i)=>box.children[i]!==n))box.replaceChildren(...nodes)}
 async function showLibrary(){
-  await loadScript();const list=(await states()).sort((a,b)=>b.opened-a.opened);coverUrls.forEach(URL.revokeObjectURL);coverUrls=[];
+  await loadScript();const list=(await states()).sort((a,b)=>b.opened-a.opened);
   const cur=list.find(s=>s.pct>0&&s.pct<.97)||list.find(s=>s.pct===0);
-  $('empty').hidden=!!list.length;$('now').hidden=!cur;$('books').replaceChildren();drawWeek();
-  if(!list.length)$('fan').replaceChildren(...[{title:'浮生六記',author:'沈復'},{id:'jules-verne_around-the-world-in-eighty-days_george-makepeace-towle',title:'Around the World in Eighty Days',author:'Jules Verne',lang:'en'},{title:'西遊記',author:'吳承恩'}].map(coverOf));
-  if(cur){const m=el('div'),pct=Math.round(cur.pct*100),n=$('now');n.style.setProperty('--c',tone(cur.title));
+  $('empty').hidden=!!list.length;$('now').hidden=!cur;drawWeek();
+  if(!list.length&&!$('fan').childElementCount)$('fan').replaceChildren(...[{title:'浮生六記',author:'沈復'},{id:'jules-verne_around-the-world-in-eighty-days_george-makepeace-towle',title:'Around the World in Eighty Days',author:'Jules Verne',lang:'en'},{title:'西遊記',author:'吳承恩'}].map(coverOf));
+  const look=s=>[s.id,s.title,s.author,Math.round(s.pct*100),prefs.hans,s.len,s.cover?.data?.byteLength,s.ext].join('|'),now=cur&&look(cur);
+  if(cur&&$('now')._s!==now){const old=$('now')._u||[],keep=coverUrls;coverUrls=[];const m=el('div'),pct=Math.round(cur.pct*100),n=$('now');n.style.setProperty('--c',tone(cur.title));
     const mins=cur.len?Math.round(cur.len*(1-cur.pct)/perMin(cur.zh)):0,bar=el('div',null,'bar'),i=el('i');i.style.width=pct+'%';bar.append(i);
     m.append(el('span',pct?'Continue reading':'Ready to start'),el('b',T(cur.title)),el('span',[T(cur.author),pct?pct+'%':'',mins?longTime(mins)+' left':''].filter(Boolean).join(' · ')));
-    if(pct)m.append(bar);m.append(el('span',pct?'Continue':'Start','go'));n.replaceChildren(coverOf(cur),m);n.onclick=()=>openBook(cur.id)}
-  for(const s of list){if(s===cur&&list.length===1)break;
-    const li=el('li'),pct=Math.round(s.pct*100),x=el('button',null,'dots'),d=el('span');d.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 12h0M12 12h0M18 12h0"/></svg>';x.append(d);x.setAttribute('aria-label','Options for '+s.title);x.onclick=()=>manage(s);
-    li.append(tile(s,pct>=97?'Finished':pct?pct+'%':'New',()=>openBook(s.id),s.pct<.97?s.pct:0),x);$('books').append(li)}
-  window.drawVideos?.().catch(()=>{});
-  if(cur&&list.length===1){const li=el('li'),b=el('button','Book options','ghost');b.style.cssText='margin-top:16px;white-space:nowrap';b.onclick=()=>manage(cur);li.append(b);$('books').append(li)}
+    if(pct)m.append(bar);m.append(el('span',pct?'Continue':'Start','go'));n.replaceChildren(coverOf(cur),m);n.onclick=()=>openBook(cur.id);n._s=now;n._u=coverUrls;coverUrls=keep;old.forEach(URL.revokeObjectURL)}
+  const only=cur&&list.length===1;
+  keyed($('books'),list,s=>s.id,s=>(only?'only|':'')+look(s),s=>{const li=el('li');
+    if(only){const b=el('button','Book options','ghost');b.style.cssText='margin-top:16px;white-space:nowrap';b.onclick=()=>manage(s);li.append(b);return li}
+    const pct=Math.round(s.pct*100),x=el('button',null,'dots'),d=el('span');d.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 12h0M12 12h0M18 12h0"/></svg>';x.append(d);x.setAttribute('aria-label','Options for '+s.title);x.onclick=()=>manage(s);
+    li.append(tile(s,pct>=97?'Finished':pct?pct+'%':'New',()=>openBook(s.id),s.pct<.97?s.pct:0),x);return li});
+  await window.drawVideos?.().catch(()=>{});
 }
 const longTime=m=>m<60?Math.max(1,m)+' min':Math.round(m/60)+(Math.round(m/60)===1?' hour':' hours');
 async function store(b,{file,ext,cat}={}){
@@ -463,7 +477,7 @@ async function openBook(id){
   if(!book||!st){st=null;return toast('This book could not be opened. Try adding it again.')}
   sums=[];total=0;for(const c of book.chapters){sums.push(total);total+=c.len}
   st.opened=lastTouch=Date.now();st.len=total;st.zh??=isZh(st.title);$('title').textContent=T(st.title);
-  for(const n of ['library','discover','tabs'])$(n).hidden=true;$('reader').hidden=false;$('reader').className='';
+  remember();for(const n of ['library','discover','tabs'])$(n).hidden=true;$('reader').hidden=false;$('reader').className='';
   await show(st.ch,st.frac);
   try{if(!localStorage.getItem('carry-on-tip')){toast('Tap the right edge to turn the page, the left edge to go back, and the middle for controls.');localStorage.setItem('carry-on-tip','1')}}catch{}
 }
@@ -494,8 +508,17 @@ addEventListener('scroll',track,{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else lastTouch=Date.now()});
 async function leave(){await flush();ready=false;st=book=null;urls.forEach(URL.revokeObjectURL);urls=[];$('page').replaceChildren();$('save').hidden=true;$('reader').hidden=true;tab('L')}
 $('back').onclick=leave;
-function tab(t){$('library').hidden=t!=='L';$('discover').hidden=t!=='D';$('tabs').hidden=false;for(const k of 'LD')k===t?$('tab'+k).setAttribute('aria-current','page'):$('tab'+k).removeAttribute('aria-current');scrollTo(0,0);return t==='L'?showLibrary():showDiscover()}
-$('tabL').onclick=()=>tab('L');$('tabD').onclick=()=>tab('D');
+/* Each tab stays as it was left: same place on the page, redrawn only where something changed. */
+const SCREEN={L:'library',D:'discover'},places={L:0,D:0};
+const here=()=>!$('library').hidden?'L':!$('discover').hidden?'D':'';
+function remember(){const k=here();if(k)places[k]=scrollY}
+function slideIn(n,dir){n.classList.remove('from-l','from-r','rise');void n.offsetWidth;n.classList.add(dir)}
+function tab(t){const was=here();remember();
+  if(was!==t){$('library').hidden=t!=='L';$('discover').hidden=t!=='D';$('tabs').hidden=false;for(const k of 'LD')k===t?$('tab'+k).setAttribute('aria-current','page'):$('tab'+k).removeAttribute('aria-current');
+    scrollTo(0,places[t]);slideIn($(SCREEN[t]),was?t==='D'?'from-r':'from-l':'rise')}
+  /* Let the switch show first, then refresh. */
+  return new Promise(r=>requestAnimationFrame(()=>setTimeout(r))).then(()=>t==='L'?showLibrary():showDiscover())}
+for(const k of 'LD')$('tab'+k).onclick=()=>here()===k?scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}):tab(k);
 $('prev').onclick=()=>show(st.ch-1);$('next').onclick=()=>show(st.ch+1);$('on').onclick=()=>st.ch<book.chapters.length-1?show(st.ch+1):leave();
 $('scrub').oninput=e=>$('pct').textContent=Math.round(e.target.value/10)+'%';
 $('scrub').onchange=e=>{const x=e.target.value/1000*total;let c=sums.findIndex((s,i)=>x<s+book.chapters[i].len);if(c<0)c=sums.length-1;show(c,Math.min(1,(x-sums[c])/book.chapters[c].len))};
@@ -519,6 +542,13 @@ function tidyInputs(root){for(const i of root.querySelectorAll('input[type=searc
   if(i.type==='url'&&navigator.clipboard?.readText){const p=el('button','Paste','paste');p.type='button';p.onclick=async e=>{e.preventDefault();try{const t=(await navigator.clipboard.readText()).trim();if(!t)return toast('Nothing to paste.');i.value=t;i.dispatchEvent(new Event('input',{bubbles:true}))}catch{i.focus();toast('Press and hold in the box to paste.')}};w.append(p)}
   if(on)i.focus()}}
 new MutationObserver(l=>{if(l.some(m=>m.addedNodes.length))tidyInputs(document.body)}).observe(document.body,{childList:true,subtree:true});tidyInputs(document.body);
+/* Sheets can be pulled down to close. */
+(()=>{const d=$('dlg');let y0=null,x0=0,dy=0,t0=0,live=false;const clear=()=>{d.style.transition=d.style.transform=d.style.opacity='';y0=null;live=false;dy=0};
+  d.addEventListener('touchstart',e=>{if(e.touches.length>1||e.target.closest('input,select,textarea,.shelf,.chips')||!(e.target.closest('.sheet>.head')||d.scrollTop<=0))return;y0=e.touches[0].clientY;x0=e.touches[0].clientX;t0=Date.now();dy=0;live=false},{passive:true});
+  d.addEventListener('touchmove',e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;if(!live){if(Math.abs(dy)<7)return;if(dy<0||Math.abs(e.touches[0].clientX-x0)>dy){y0=null;return}live=true;d.style.transition='none'}if(e.cancelable)e.preventDefault();d.style.transform='translateY('+Math.max(0,dy)+'px)'},{passive:false});
+  const end=()=>{if(!live){y0=null;return}d.style.transition='';if(dy>120||dy>45&&dy/(Date.now()-t0)>.6){d.style.transform='translateY(100%)';d.style.opacity='.6';setTimeout(()=>{d.style.transition='none';d.style.opacity='0';d.close();setTimeout(clear,40)},190)}else clear()};
+  d.addEventListener('touchend',end);d.addEventListener('touchcancel',end)})();
+document.addEventListener('touchstart',()=>{},{passive:true});
 function sheet(title,...nodes){$('dt').textContent=title;$('dc').replaceChildren(...nodes);tidyInputs($('dc'));if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0}
 $('close').onclick=()=>$('dlg').close();
 $('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
@@ -591,7 +621,7 @@ function vector(b){const f=features(b);let n=0;for(const k in f){f[k]*=idf[k]||0
 async function loadCatalog(){if(catalog)return;const r=await fetch('catalog.json');if(!r.ok)throw Error();const list=await r.json(),df={};
   for(const b of list)b.lang??='en';for(const b of list)for(const k in features(b))df[k]=(df[k]||0)+1;
   idf={};for(const k in df)if(df[k]>1||k[0]!=='w')idf[k]=Math.log(1+list.length/df[k]);
-  for(const b of list){b.v=vector(b);b.lang??='en';b.hours=b.words/(b.lang==='zh'?350:WPM)/60;b.v=vector(b)}catalog=list}
+  for(const b of list){b.hours=b.words/(b.lang==='zh'?350:WPM)/60;b.v=vector(b)}catalog=list}
 /* Each book on the shelf votes for similar books: more if read further or quoted. */
 function rank(){
   const by=new Map(catalog.map(b=>[b.id,b])),votes=[];
@@ -655,7 +685,10 @@ function draw(){
     const en=rest.filter(x=>x.b.lang==='en'&&!x.b.src);addShelf('Short enough for one flight',en.filter(x=>x.b.hours<4));addShelf('Gripping',en.filter(x=>MOODS.Gripping(x.b)));addShelf('Funny',en.filter(x=>MOODS.Funny(x.b)));addShelf('True stories',en.filter(x=>MOODS['True stories'](x.b)));addShelf('Big ideas',en.filter(x=>MOODS.Thoughtful(x.b)))}
   if(!filtered)drawTopics();
   if(taste.no.length){const u=el('button','Bring back '+taste.no.length+' dismissed','ghost');u.style.marginTop='24px';u.onclick=()=>{taste.no=[];saveTaste();draw()};$('shelves').append(u)}}
-async function showDiscover(){try{await Promise.all([refresh(),loadCatalog(),loadScript()]);search()}catch{$('pick').replaceChildren(el('p','The book list could not be loaded. Connect to the internet and open Discover again.'))}}
+let discSig='';const shelfNow=()=>JSON.stringify([shelf.map(s=>[s.id,s.title,s.cat,Math.round(s.pct*10)]),taste.no.length,prefs.hans]);
+async function showDiscover(){try{await Promise.all([refresh(),loadCatalog(),loadScript()]);const s=shelfNow();if(s!==discSig){search();discSig=s}}catch{discSig='';$('pick').replaceChildren(el('p','The book list could not be loaded. Connect to the internet and open Discover again.'))}}
+/* Gets Discover ready in the background, so its first opening is instant too. */
+if(!window.claude)addEventListener('load',()=>setTimeout(()=>{if(here()==='L')showDiscover()},1200));
 function search(){const q=$('q').value.trim();$('suggest').hidden=!!q;$('results').hidden=!q;if(!q){draw();return}
   const norm=s=>plainZh(String(s||'')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),ts=norm(q).split(/\s+/);
   const hits=catalog.map(b=>{const t=norm(b.title+' '+(b.en||'')),a=norm([b.author,b.translator,b.by].join(' ')),o=norm([b.genres,b.subjects,b.summary,b.about].join(' '));let n=0;
