@@ -63,7 +63,7 @@ async function tubeOpen(x){const o='https://'+x.host,v=await vjson(o+'/api/v1/vi
   const web=v.files||[],hls=(v.streamingPlaylists||[]).flatMap(p=>p.files||[]),fit=l=>l.filter(f=>f.resolution.id>0&&f.hasAudio!==false&&f.hasVideo!==false),files=fit(web).length?fit(web):fit(hls);if(!files.length)throw Error('This video has no downloadable file.');
   let subs=[];try{subs=(await vjson(o+'/api/v1/videos/'+x.id+'/captions',8000)).data.map(c=>({label:c.language.label,url:c.fileUrl||o+c.captionPath}))}catch{}
   return {title:v.name,videos:[{title:v.name,dur:v.duration,options:files.map(f=>({url:f.fileDownloadUrl||f.fileUrl,alt:f.fileUrl,size:f.size,height:f.resolution.id,type:'video/mp4'})),subs}],by:(v.channel?.displayName||'')+' · '+x.host,img:v.thumbnailPath&&o+v.thumbnailPath,rights:v.licence?.label||'',link:o+'/w/'+x.id}}
-const OPEN={ia:iaOpen,nasa:nasaOpen,commons:commonsOpen,tube:tubeOpen,file:async x=>({videos:[{title:x.title,dur:0,subs:[],options:[{url:x.url,size:x.size||0,height:0,type:typeOf(x.url)}]}],link:x.url})};
+const OPEN={page:async x=>x.data,ia:iaOpen,nasa:nasaOpen,commons:commonsOpen,tube:tubeOpen,file:async x=>({videos:[{title:x.title,dur:0,subs:[],options:[{url:x.url,size:x.size||0,height:0,type:typeOf(x.url)}]}],link:x.url})};
 const VSOURCES={'Internet Archive':['Classic films, cartoons, newsreels and MIT lectures.',async(q,p)=>iaVideos(SHELF+' AND ('+await iaWords(q)+')',p)],'Independent creators':['Talks, science and how-to from PeerTube sites.',tubeVideos],NASA:['Space missions and science. Free to use.',nasaVideos],'Wikimedia Commons':['Short documentary clips under free licences.',commonsVideos]};
 const coll=c=>p=>iaVideos('collection:'+c,p);
 const VTOPICS={'Classic cartoons':coll('classic_cartoons'),'Comedies':coll('comedy_films'),'Film noir':coll('film_noir'),'Sci-fi and horror':coll('scifi_horror'),'Silent films':coll('silent_films'),'老上海电影 1930s':p=>iaVideos('language:(chi OR zho OR chinese OR mandarin) AND year:[1920 TO 1945]',p),'Blender films':p=>tubeVideos('open movie',p,['video.blender.org']),'Independent creators':p=>tubeVideos('',p,['tilvids.com','makertube.net']),'Space':p=>nasaVideos('documentary',p),'MIT lectures':coll('mit_ocw'),'1980s computers':coll('computerchronicles'),'Vintage ads and lessons':coll('prelinger')};
@@ -72,17 +72,61 @@ const VTOPICS={'Classic cartoons':coll('classic_cartoons'),'Comedies':coll('come
 const PICKS='Sintel street_angel his_girl_friday CosmosLaundromatFirstCycle TheGeneral princess_iron_fan CarnivalofSouls Tears-of-Steel superman_1941 ThePhantomoftheOpera house_on_haunted_hill_ipod gullivers_travels1939 DasKabinettdesDoktorCaligariTheCabinetofDrCaligari TheStranger_0 Detour MIT6.00SCS11'.split(' ');
 const picks=async()=>{const r=await iaVideos('identifier:('+PICKS.join(' OR ')+')');return {next:null,items:r.items.sort((a,b)=>PICKS.indexOf(a.id)-PICKS.indexOf(b.id))}};
 
+/* ---------- a video behind a play button on any public page ---------- */
+const VLINK=/\.(m3u8|mp4|m4v|mov|webm)(?=$|[?#&])/i,ADHOST=/doubleclick|googlesyndication|adservice|\/(ads?|adverts?|preroll|vast)[\/_.-]/i;
+function linksIn(text,base){
+  const found=new Map(),add=(u,w)=>{try{u=String(u).replace(/&amp;/g,'&').trim();if(/^https?%3a/i.test(u))u=decodeURIComponent(u);const x=new URL(u,base);if(!/^https?:$/.test(x.protocol)||!VLINK.test(x.pathname+x.search)||ADHOST.test(x.href))return;if(x.protocol==='http:')x.protocol='https:';found.set(x.href,Math.max(found.get(x.href)||0,w))}catch{}};
+  const doc=parseWeb(text),meta=k=>doc.querySelector('meta[property="'+k+'"],meta[name="'+k+'"],meta[itemprop="'+k+'"]')?.content;
+  doc.querySelectorAll('video[src],video source[src],source[type^="video"][src]').forEach(n=>add(n.getAttribute('src'),5));
+  for(const k of ['og:video','og:video:url','og:video:secure_url','twitter:player:stream','contentUrl'])add(meta(k)||'',4);
+  doc.querySelectorAll('a[href]').forEach(n=>{if(VLINK.test(n.getAttribute('href')))add(n.getAttribute('href'),2)});
+  doc.querySelectorAll('*').forEach(n=>{for(const a of n.attributes)if(/^data-|^(file|stream|hls|mp4)/i.test(a.name)&&VLINK.test(a.value)&&a.value.length<2000&&!/[{<]/.test(a.value))add(a.value,3)});
+  /* Addresses written inside the page's scripts */
+  const raw=text.replace(/\\u002f/gi,'/').replace(/\\u0026/gi,'&').replace(/\\\//g,'/');
+  for(const m of raw.matchAll(/["'`]((?:https?:)?\/\/[^"'`\s<>\\]+|[^"'`\s<>\\{}()]{1,300}?\.(?:m3u8|mp4|m4v|mov)(?:\?[^"'`\s<>\\]*)?)["'`]/gi))if(VLINK.test(m[1])||/^https?%3a/i.test(m[1]))add(m[1],3);
+  for(const m of raw.matchAll(/https?%3A%2F%2F[^"'&\s<>]+?\.(?:m3u8|mp4)[^"'&\s<>]*/gi))add(m[0],3);
+  const frames=[...doc.querySelectorAll('iframe')].map(f=>{try{return new URL(f.getAttribute('src')||f.getAttribute('data-src')||'',base)}catch{return null}}).filter(u=>u&&/^https?:$/.test(u.protocol)&&u.href!==base&&!ADHOST.test(u.href));
+  return {found,frames,blob:/src=["']blob:/.test(text),title:(meta('og:title')||doc.querySelector('h1')?.textContent||doc.title||'').replace(/\s+/g,' ').trim().slice(0,160),img:meta('og:image')||doc.querySelector('video[poster]')?.getAttribute('poster')||''}}
+async function findOnPage(url,say){
+  const first=linksIn(await webGet(url,say),url),all=new Map(first.found);let locked='',tube=null;
+  /* Nothing in the plain page: ask the reader, which runs the page's scripts first. */
+  const again=async u=>{const t=await readRendered(u,say);return linksIn(t,u)};
+  let here=first;if(!all.size&&!viaReader)try{here=await again(url);for(const [u,w] of here.found)all.set(u,w)}catch(e){if(e instanceof NeedReader)throw e}
+  const look=async(frames,depth)=>{for(const f of frames.slice(0,4)){if(LOCKED.test(f.hostname)||/youtube-nocookie\.com$/.test(f.hostname)){locked||=f.hostname.replace(/^www\./,'');continue}if(/^\/videos\/embed\//.test(f.pathname)){tube=f;return}
+    for(const k of linksIn('"'+f.href+'"',f.href).found.keys())if(k!==f.href)all.set(k,4);if(all.size)return;
+    say('Looking inside the player…');try{const t=await webGet(f.href,say),g=linksIn(t,f.href);for(const [u,w] of g.found)all.set(u,w);if(!all.size&&depth<2)await look(g.frames,depth+1)}catch(e){if(e instanceof NeedReader)throw e}if(all.size)return}};
+  if(!all.size)await look(here.frames.length?here.frames:first.frames,1);
+  return {list:[...all].sort((a,b)=>b[1]-a[1]).map(x=>x[0]).slice(0,12),locked,tube,title:here.title||first.title,img:here.img||first.img,blob:here.blob}}
+async function readRendered(url,say){if(!prefs.reader)throw new NeedReader();const was=viaReader,gap=lastRead+3100-Date.now();if(gap>0)await sleep(gap);lastRead=Date.now();say('Letting the page load…');const r=await fetch('https://r.jina.ai/'+url,{headers:{'x-return-format':'html','x-with-iframe':'true','x-timeout':'20'},signal:AbortSignal.timeout?.(60000)});viaReader=was;if(!r.ok)throw Error('That page could not be read.');return r.text()}
+/* Can the app itself fetch this file? Many sites only allow their own pages to. */
+async function tryFile(u){if(/\.m3u8/i.test(u)){const i=await streamInfo(u);return {dur:i.dur,options:i.options}}
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok||/text\/|json/.test(r.headers.get('content-type')||''))throw Error('refused');return {dur:0,options:[{url:u,size:+r.headers.get('content-length')||0,height:0,type:typeOf(u)}]}}finally{clearTimeout(t);c.abort()}}
+async function pageVideo(url){
+  const box=el('div'),note=el('p','Looking for the video on that page…','hint');note.setAttribute('role','status');box.append(note);sheet('Video from a page',box);const say=m=>note.textContent=m;let d;
+  try{d=await findOnPage(url,say)}catch(e){if(!box.isConnected)return;if(e instanceof NeedReader){const ok=el('button','Allow and continue','main');ok.onclick=()=>{prefs.reader=true;applyPrefs();pageVideo(url)};return box.replaceChildren(el('p','Most sites stop apps from reading their pages directly. Carry-On can use Jina Reader, a free outside service, to open the page for you. It sees the page address, but not your library. Avoid private or login-only links.'),ok)}note.textContent=navigator.onLine?'That page could not be opened. It may need a login, or block outside readers.':'You are offline.';return}
+  if(!box.isConnected)return;if(d.tube)return openVideoLink(d.tube.href);
+  const ready=[],blocked=[];let why='';for(const u of d.list){if(!box.isConnected)return;say('Checking the video…');try{const x=await tryFile(u);if(!ready.some(r=>Math.abs(r.dur-x.dur)<1&&x.dur&&/m3u8/.test(u)))ready.push({...x,u})}catch(e){if(e instanceof StreamError)why=e.message;else blocked.push(u)}if(ready.length>=6)break}
+  if(!box.isConnected)return;
+  if(ready.length){let host=new URL(url).hostname.replace(/^www\./,''),name=d.title||host,img='';try{img=d.img&&new URL(d.img,url).href}catch{}return videoSheet({src:'page',id:url,title:name,by:host,img,data:{link:url,videos:ready.map((r,i)=>({title:ready.length>1?'Video '+(i+1)+(r.dur?'':' · '+decodeURIComponent(r.u.split(/[?#]/)[0].split('/').pop()).slice(0,60)):name,dur:r.dur,subs:[],options:r.options}))}})}
+  const nodes=[];const plain=blocked.filter(u=>!/\.m3u8/i.test(u));
+  if(plain.length){nodes.push(el('p','Found it, but this site does not let other apps download the file directly. You can still save it yourself:'));const ol=el('ol');for(const t of ['Open the video with the button below.','Tap Share, then Save to Files.','Come back, tap + and choose Video from this phone.'])ol.append(el('li',t));nodes.push(ol);plain.slice(0,3).forEach((u,i)=>{const a=el('a',plain.length>1?'Open video '+(i+1):'Open the video','main linkbtn');a.href=u;a.target='_blank';a.rel='noopener noreferrer';nodes.push(a)})}
+  else nodes.push(el('p',why||(blocked.length?'Found the video, but this site only lets its own page play it, so it cannot be saved here.':d.locked?'The video on that page comes from '+d.locked+', which does not let other apps download it. Use the download button in its own app.':'No video address could be found on that page. It may need a login, be copy-protected, or only load after a tap.')));
+  if(!plain.length&&!why&&!d.locked&&!blocked.length)nodes.push(el('p','If the page has several videos, open the one you want first and copy that address.'));
+  box.replaceChildren(...nodes)}
+
 /* ---------- links ---------- */
 const LOCKED=/(^|\.)(youtube\.com|youtu\.be|netflix\.com|bilibili\.com|b23\.tv|iq(iyi)?\.com|youku\.com|v\.qq\.com|disneyplus\.com|primevideo\.com|tiktok\.com|douyin\.com|instagram\.com|facebook\.com|vimeo\.com|viu\.com)$/i;
+async function pageStream(u){const box=el('div');box.append(el('p','Checking the stream…','hint'));sheet('Video stream',box);try{const i=await streamInfo(u.href);if(box.isConnected)videoSheet({src:'page',id:u.href,title:'Video from '+u.hostname,by:u.hostname,data:{link:u.href,videos:[{title:'Video from '+u.hostname,dur:i.dur,options:i.options,subs:[]}]}})}catch(e){if(box.isConnected)box.replaceChildren(el('p',e instanceof StreamError?e.message:'This site only lets its own page play that stream, so it cannot be saved here.'))}}
 async function openVideoLink(text){
   let u;try{u=new URL(text)}catch{return toast('That does not look like a web address.')}let m;
   if(LOCKED.test(u.hostname))return sheet('This site doesn’t allow it',el('p',u.hostname.replace(/^www\./,'')+' does not let other apps download its videos. For flights, use the download button in its own app.'),el('p','If you already have the video as a file, add it from Library with the + button.'));
   if(/archive\.org$/.test(u.hostname)&&(m=/\/(?:details|download|embed)\/([^\/?#]+)/.exec(u.pathname)))return videoSheet({src:'ia',id:decodeURIComponent(m[1]),title:decodeURIComponent(m[1]),img:'https://archive.org/services/img/'+m[1]});
   if(/images\.nasa\.gov$/.test(u.hostname)&&(m=/\/details[\/-]([^?#]+)/.exec(u.pathname)))return videoSheet({src:'nasa',id:decodeURIComponent(m[1]),title:decodeURIComponent(m[1]),by:'NASA'});
   if(/(wikimedia|wikipedia)\.org$/.test(u.hostname)&&(m=/\/wiki\/(File:[^?#]+)/.exec(u.pathname)))return videoSheet({src:'commons',id:decodeURIComponent(m[1]).replace(/_/g,' '),title:decodeURIComponent(m[1]).slice(5).replace(/_/g,' ')});
+  if(/\.m3u8$/i.test(u.pathname))return pageStream(u);
   if(VFILE.test(u.pathname))return videoSheet({src:'file',id:u.href,url:u.href,title:decodeURIComponent(u.pathname.split('/').pop()).replace(VFILE,'').replace(/[_]+/g,' '),by:u.hostname});
   if(m=/^\/(?:w|videos\/watch|videos\/embed)\/([\w-]{20,})/.exec(u.pathname))return videoSheet({src:'tube',host:u.host,id:m[1],title:'Video',by:u.host});
-  sheet('No video found there',el('p','Paste a link from Internet Archive, NASA Images, Wikimedia Commons or a PeerTube site, or a direct link that ends in .mp4.'))}
+  return pageVideo(u.href)}
 
 /* ---------- discover ---------- */
 function videoRow(x){const li=el('li'),pic=thumb(x.img),m=el('div',null,'meta'),b=el('button','Details','ghost');const name=el('b',x.title);name.onclick=()=>videoSheet(x);name.style.cursor='pointer';m.append(name);if(x.by||x.sub)m.append(el('span',[x.by,x.sub].filter(Boolean).join(' · '),'sub'));const a=el('div',null,'acts');b.onclick=()=>videoSheet(x);pic.onclick=()=>videoSheet(x);a.append(b);m.append(a);li.append(pic,m);return li}
@@ -120,7 +164,7 @@ async function videoSheet(x){
   if(vids.length>1){const list=el('div',null,'picks'),all=el('button','Select all','ghost'),cs=[];vids.forEach((v,i)=>{const l=el('label',null,'pick'),c=el('input'),s=el('span',v.title),r=el('small','','sub');r.style.display='block';s.append(r);rows.push(r);c.type='checkbox';c.onchange=()=>{c.checked?chosen.add(i):chosen.delete(i);all.textContent=chosen.size===vids.length?'Clear all':'Select all';upd()};cs.push(c);l.append(c,s);list.append(l)});
     all.onclick=()=>{const on=chosen.size<vids.length;cs.forEach(c=>{if(c.checked!==on){c.checked=on;c.onchange()}})};all.style.marginTop='14px';nodes.push(el('p',vids.length+' videos','hint'),all,list)}
   go.style.marginTop='16px';lab.style.marginTop='16px';
-  go.onclick=async()=>{go.disabled=true;const now=Date.now();let k=0;for(const i of [...chosen].sort((a,b)=>a-b)){const v=vids[i],o=pickOf(v);await queueVideo({id:'v'+now+'-'+String(k).padStart(3,'0'),title:vids.length>1?x.title+' · '+v.title:v.title,by:x.by||'',link:d.link,rights:d.rights||'',url:o.url,alt:o.alt,size:o.about?0:o.size,guess:o.size||0,type:o.type,dur:v.dur||0,img:vids.length===1?x.img:'',want:v.subs||[],subs:[],pos:0,added:now-k,opened:now-k,state:'wait',got:0});k++}
+  go.onclick=async()=>{go.disabled=true;const now=Date.now();let k=0;for(const i of [...chosen].sort((a,b)=>a-b)){const v=vids[i],o=pickOf(v);await queueVideo({id:'v'+now+'-'+String(k).padStart(3,'0'),title:vids.length>1?x.title+' · '+v.title:v.title,by:x.by||'',link:d.link,rights:d.rights||'',url:o.url,alt:o.alt,hls:o.hls||false,sound:o.sound||'',size:o.about?0:o.size,guess:o.size||0,type:o.type,dur:v.dur||0,img:vids.length===1?x.img:'',want:v.subs||[],subs:[],pos:0,added:now-k,opened:now-k,state:'wait',got:0});k++}
     $('dlg').close();setMode(true);tab('L');toast(k===1?'Downloading. Keep Carry-On open until it finishes.':'Downloading '+k+' videos. Keep Carry-On open until they finish.')};
   nodes.push(lab,go);if(d.link){const a=el('a',d.rights&&!/^http/.test(d.rights)?'Source page · '+d.rights:'Source page');a.href=d.link;a.target='_blank';a.rel='noopener';a.style.cssText='display:block;margin-top:18px;color:var(--accent)';nodes.push(a)}
   box.replaceChildren(...nodes);upd()}
@@ -131,10 +175,13 @@ async function queueVideo(v){jobs.set(v.id,{v,stop:null});await vput(v);pump()}
 async function pump(){if(working)return;const next=[...jobs.values()][0];if(!next){lock?.release?.().catch(()=>{});lock=null;return}
   working=next;if(!lock)try{lock=await navigator.wakeLock?.request('screen');lock?.addEventListener('release',()=>lock=null)}catch{}
   const v=next.v;try{await pullVideo(next);toast('Ready to watch offline: '+v.title)}
-  catch(e){if(!next.gone){v.state='stopped';v.why=e.name==='QuotaExceededError'?'Not enough space':e.message==='stopped'?'Paused':navigator.onLine?'Interrupted':'Offline';await vput(v).catch(()=>{});if(v.why!=='Paused')toast(v.why==='Not enough space'?'Not enough space on this phone for that video.':'A download was interrupted. Tap it to continue.')}}
+  catch(e){if(!next.gone){v.state='stopped';v.why=e.name==='QuotaExceededError'?'Not enough space':e.message==='stopped'?'Paused':e instanceof StreamError?'Cannot be saved':navigator.onLine?'Interrupted':'Offline';await vput(v).catch(()=>{});if(v.why!=='Paused')toast(e instanceof StreamError?e.message:v.why==='Not enough space'?'Not enough space on this phone for that video.':'A download was interrupted. Tap it to continue.')}}
   if(next.gone)await vdel(v.id).catch(()=>{});jobs.delete(v.id);working=null;drawVideos();pump()}
 async function pullVideo(job){
   const v=job.v,ctl=job.ctl=new AbortController();v.state='get';delete v.why;let n=0;navigator.storage?.persist?.().catch(()=>{});
+  if(v.hls){await vclear(v.id);v.got=0;v.size=0;await vput(v);drawVideos();n=1;let hold=[],held=0;const write=async()=>{if(!held)return;await putPart(v.id,n++,new Blob(hold));v.got+=held;hold=[];held=0;if(job.gone)throw Error('stopped')};
+    const r=await saveStream({url:v.url,sound:v.sound},{signal:ctl.signal,save:async list=>{for(const x of list){hold.push(x);held+=x.length}if(held>=PART)await write()},tell:f=>{job.frac=f;job.now=v.got+held;progress(job)}});
+    await write();await putPart(v.id,0,new Blob([r.head]));v.got+=r.head.length;v.size=v.got;return finishVideo(job)}
   let r=null;const keep=Math.floor((v.got||0)/PART)*PART;
   /* Carry on from the last saved piece if the site allows it. Internet Archive does not, so those start again. */
   if(keep>0&&!/archive\.org/.test(v.url))try{r=await fetch(v.url,{headers:{Range:'bytes='+keep+'-'},signal:ctl.signal});if(r.status===206){n=keep/PART;v.got=keep}else{r.body?.cancel();r=null}}catch(e){if(ctl.signal.aborted)throw Error('stopped');r=null}
@@ -145,11 +192,12 @@ async function pullVideo(job){
   try{for(;;){const x=await rd.read();if(x.done)break;let c=x.value;while(held+c.length>=PART){const k=PART-held;hold.push(c.subarray(0,k));held=PART;await write();c=c.subarray(k);if(job.gone)throw Error('stopped')}if(c.length){hold.push(c);held+=c.length}
       if(Date.now()-last>400){last=Date.now();job.now=v.got+held;progress(job)}}}
   catch(e){if(ctl.signal.aborted)throw Error('stopped');throw e}
-  if(held)await write();if(len&&v.got<v.size)throw Error('short');v.size=v.got;
+  if(held)await write();if(len&&v.got<v.size)throw Error('short');v.size=v.got;return finishVideo(job)}
+async function finishVideo(job){const v=job.v;
   for(const s of v.want||[])try{const t=await (await fetch(s.url,{signal:AbortSignal.timeout?.(15000)})).text();if(t.includes('-->'))v.subs.push({label:s.label,vtt:toVtt(t)})}catch{}
   const f=await still(await vblob(v));if(f.bad)v.bad=true;if(f.dur)v.dur=f.dur;if(f.img)v.poster=f.img;else if(v.img)try{v.poster=await dataUrl(await (await fetch(v.img)).blob())}catch{}
   if(job.gone)return vdel(v.id);v.state='done';delete v.want;delete v.alt;await vput(v)}
-function progress(job){const t=document.querySelector('[data-video="'+job.v.id+'"]');if(!t)return;const all=job.v.size||job.v.guess;t.querySelector('.bar i').style.width=(all?Math.min(100,job.now/all*100):0)+'%';t.querySelector('span').textContent=all?Math.min(99,Math.floor(job.now/all*100))+'% of '+sizeOf(all):sizeOf(job.now)}
+function progress(job){const t=document.querySelector('[data-video="'+job.v.id+'"]');if(!t)return;if(job.v.hls){t.querySelector('.bar i').style.width=(job.frac||0)*100+'%';t.querySelector('span').textContent=Math.min(99,Math.floor((job.frac||0)*100))+'% · '+sizeOf(job.now);return}const all=job.v.size||job.v.guess;t.querySelector('.bar i').style.width=(all?Math.min(100,job.now/all*100):0)+'%';t.querySelector('span').textContent=all?Math.min(99,Math.floor(job.now/all*100))+'% of '+sizeOf(all):sizeOf(job.now)}
 const dataUrl=b=>new Promise((ok,no)=>{if(!/^image/.test(b.type))return no();const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)});
 const toVtt=t=>{t=t.replace(/^\ufeff/,'').replace(/\r\n?/g,'\n').trim();return /^WEBVTT/.test(t)?t:'WEBVTT\n\n'+t.replace(/(\d\d:\d\d:\d\d),(\d{1,3})/g,'$1.$2')};
 /* A still from the video, used as its picture in the library. Also tells whether the phone can play the file. */
@@ -172,8 +220,8 @@ async function drawVideos(){
   const room=await roomLeft(),sum=list.reduce((n,v)=>n+(v.got||0),0);$('vroom').textContent=[sum?sizeOf(sum)+' used':'',room!=null?'about '+sizeOf(room)+' free':''].filter(Boolean).join(' · ');
   $('vgrid').replaceChildren(...list.map(v=>{const li=el('li'),t=el('button',null,'tile vtile'),p=el('div',null,'still'),x=el('button',null,'dots'),d=el('span'),job=jobs.get(v.id),busy=!!job,done=v.state==='done';t.dataset.video=v.id;
     if(v.poster||(!done&&v.img)){const i=el('img');i.alt='';i.src=v.poster||v.img;i.onerror=()=>i.remove();p.append(i)}if(done&&v.dur)p.append(el('em',clock(v.dur)));
-    const all=v.size||v.guess,now=busy&&job.now||v.got||0,pct=done?(v.dur?v.pos/v.dur:0):all?now/all:0;
-    t.append(p,el('b',v.title),el('span',done?(v.seen?'Watched':v.pos>5?clock(Math.max(0,v.dur-v.pos))+' left':'New'):busy?(working===job?(all?Math.floor(pct*100)+'% of '+sizeOf(all):'Downloading'):'Waiting'):(v.why||'Interrupted')+' · tap to continue'));
+    const all=v.size||v.guess,now=busy&&job.now||v.got||0,pct=done?(v.dur?v.pos/v.dur:0):v.hls?job?.frac||0:all?now/all:0;
+    t.append(p,el('b',v.title),el('span',done?(v.seen?'Watched':v.pos>5?clock(Math.max(0,v.dur-v.pos))+' left':'New'):busy?(working===job?(v.hls?Math.floor(pct*100)+'%':all?Math.floor(pct*100)+'% of '+sizeOf(all):'Downloading'):'Waiting'):(v.why||'Interrupted')+' · tap to continue'));
     if(!done||pct>.01){const r=el('div',null,'bar'),i=el('i');i.style.width=Math.min(100,pct*100)+'%';r.append(i);t.append(r)}
     d.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 12h0M12 12h0M18 12h0"/></svg>';x.append(d);x.setAttribute('aria-label','Options for '+v.title);x.onclick=()=>manageVideo(v.id);
     t.onclick=()=>done?playVideo(v.id):busy?manageVideo(v.id):resumeVideo(v);li.append(t,x);return li}))}

@@ -146,6 +146,7 @@ blockquote.q{margin:0;padding:16px 0 8px;border-bottom:1px solid var(--line);whi
 #toast{position:fixed;left:16px;right:16px;bottom:calc(92px + var(--end));z-index:9;max-width:480px;margin:auto;background:var(--ink);color:var(--bg);padding:13px 18px;border-radius:14px;box-shadow:0 6px 22px #0005}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /* videos */
+.linkbtn{display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:14px;width:max-content}#dc ol{padding-left:22px;line-height:1.7}
 .still{position:relative;width:100%;aspect-ratio:16/9;background:var(--tint);border-radius:10px;overflow:hidden;flex:none}.still img{width:100%;height:100%;object-fit:cover;display:block}.still em{position:absolute;right:6px;bottom:6px;background:#000c;color:#fff;font:600 12px/1 system-ui;padding:4px 6px;border-radius:5px}
 .grid.wide{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-top:16px}.vtile{border-radius:10px}.vtile>span{white-space:normal!important}
 .find .still{width:124px;cursor:pointer}.about .still{width:150px;align-self:flex-start}#vout h2{font-size:23px;margin:30px 0 0}#vout h2+.hint{margin-top:4px}#videoside #vq{padding:0 16px;flex:1;min-width:0}
@@ -941,7 +942,7 @@ function webSheet(start=''){
       out.replaceChildren(el('h3','Saved'),el('p',ch.length+(ch.length===1?' post':' posts')+' in “'+title+'”, ready offline.'+(skipped?' '+skipped+' could not be read.':'')),read);if(!$('library').hidden)showLibrary()}
     catch(e){fail(e,()=>collect(u,title,posts,api,back))}finally{lock?.release?.().catch(()=>{})}}
   form.onsubmit=e=>{e.preventDefault();url.blur();open()};sheet('Save from the web',box);if(start)open()}
-function addSheet(){const f=el('button','EPUB or TXT file from this phone','item'),w=el('button','Blog or web page','item');f.onclick=()=>{$('dlg').close();$('file').click()};w.onclick=()=>webSheet();const v=el('button','Video from this phone','item');v.onclick=()=>{$('dlg').close();$('vfile').click()};sheet('Add to your library',f,...(window.claude?[]:[w,v]))}
+function addSheet(){const f=el('button','EPUB or TXT file from this phone','item'),w=el('button','Blog or web page','item');f.onclick=()=>{$('dlg').close();$('file').click()};w.onclick=()=>webSheet();const v=el('button','Video from this phone','item');v.onclick=()=>{$('dlg').close();$('vfile').click()};const pg=el('button','Video from a web page','item');pg.onclick=()=>{const fm=el('form',null,'linkrow'),i=el('input'),b=el('button','Find','main');fm.noValidate=true;i.type='url';i.className='field';i.placeholder='Page address';i.setAttribute('aria-label','Page address');i.autocapitalize='off';i.autocomplete='off';fm.append(i,b);fm.onsubmit=e=>{e.preventDefault();let t=i.value.trim();if(!t)return;if(!/^https?:/i.test(t))t='https://'+t;i.blur();openVideoLink(t)};sheet('Video from a web page',el('p','Paste the address of the page with the play button. Carry-On looks for the video behind it. Save only videos you are allowed to keep.','hint'),fm);i.focus()};sheet('Add to your library',f,...(window.claude?[]:[w,v,pg]))}
 
 /* A pasted link to a book page on one of these sites goes straight to that book. */
 function fromLink(q){let m;
@@ -991,6 +992,7 @@ if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.registe
 else if(window.claude)$('status').textContent='Preview: needs a connection to open';
 else $('status').textContent='Offline mode works once this is hosted on GitHub Pages.';
 </script>
+<script src="stream.js"></script>
 <script src="video.js"></script>
 </body>
 </html>
