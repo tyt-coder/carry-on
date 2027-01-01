@@ -99,7 +99,8 @@ input[type=search]{width:100%;min-height:50px;padding:0 16px 0 48px;border:1px s
 .find li{border-bottom:1px solid var(--line);padding:16px 0;display:flex;gap:16px;align-items:flex-start}
 .find .cover{font-size:11px}.find .meta{min-width:0;flex:1}.find b{display:block;font-size:17px;line-height:1.25}.find p{margin:5px 0 0;font-size:15px}.find .acts{margin-top:12px}
 .sub{color:var(--soft);font-size:14px}
-#net h2{font-size:23px;margin:30px 0 0}#net h2+.hint{margin-top:4px}
+#net h2,.topics h2{font-size:23px;margin:30px 0 0}#net h2+.hint,.topics h2+.hint{margin-top:4px}
+.cloud{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.cloud .ghost{border-color:var(--line);background:var(--tint)}
 #wsel{border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 10px;margin-left:8px;background:var(--bg)}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:2;display:flex;justify-content:center;background:var(--panel);border-top:1px solid var(--line);padding:6px 0 calc(6px + var(--end))}
 nav.tabs button{width:50%;max-width:220px;color:var(--soft);font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -150,7 +151,7 @@ blockquote.q{margin:0;padding:16px 0 8px;border-bottom:1px solid var(--line);whi
   <p class="hint" id="status" role="status">Preparing for offline use…</p>
   <button id="now" hidden></button>
   <div id="week" hidden><div><strong id="mins"></strong><span class="hint">read this week</span></div><div id="days" aria-hidden="true"></div></div>
-  <div id="empty" hidden><div id="fan"></div><h2>Pack a book for the flight</h2><p>Pick from over 200 free English and Chinese books, or add your own EPUB or TXT.</p><div class="acts"><button class="main" id="toD">Browse books</button><button class="ghost" id="add2">Add a file</button></div></div>
+  <div id="empty" hidden><div id="fan"></div><h2>Pack a book for the flight</h2><p>Choose from over 500,000 free books, or add your own EPUB or TXT.</p><div class="acts"><button class="main" id="toD">Browse books</button><button class="ghost" id="add2">Add a file</button></div></div>
   <ul id="books" class="grid"></ul>
   <input id="file" type="file" accept=".epub,.txt,application/epub+zip,text/plain" multiple hidden>
 </main>
@@ -193,7 +194,7 @@ blockquote.q{margin:0;padding:16px 0 8px;border-bottom:1px solid var(--line);whi
 const $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 let toastTimer;
-function toast(m){$('toast').textContent=m;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4500)}
+function toast(m){($('dlg').open?$('dlg'):document.body).append($('toast'));$('toast').textContent=m;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4500)}
 
 /* ---------- storage: "books" holds content, "state" holds small per-book info ---------- */
 const dbReady=new Promise((ok,no)=>{const r=indexedDB.open('carry-on-reader',2);
@@ -283,8 +284,32 @@ async function readEpub(buf,name){
   const about=[...tags(opf,'subject'),...tags(opf,'description').slice(0,1),...tags(opf,'meta').filter(m=>m.getAttribute('property')==='schema:genre')].map(n=>n.textContent.replace(/<[^>]+>/g,' ')).join(' ').slice(0,1500);
   return {start,about,title:tags(opf,'title')[0]?.textContent.trim()||name,author:tags(opf,'creator').map(c=>c.textContent.trim()).join(', '),chapters,toc,images,cover:cover&&{data:cover,type:cov.type}};
 }
+/* Chinese text files are often GB or Big5 rather than UTF-8, so try each and keep the most natural reading. */
+function decodeText(buf){const u=new Uint8Array(buf);if(u[0]===0xff&&u[1]===0xfe)return new TextDecoder('utf-16le').decode(buf);if(u[0]===0xfe&&u[1]===0xff)return new TextDecoder('utf-16be').decode(buf);
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch{}
+  const part=buf.slice(0,60000),score=e=>(new TextDecoder(e).decode(part).match(/[的一是不了在人有我他這这個个來来說说，。]/g)||[]).length,[best,n]=['gb18030','big5'].map(e=>[e,score(e)]).sort((a,b)=>b[1]-a[1])[0];
+  return new TextDecoder(n>part.byteLength*.02?best:'windows-1252').decode(buf)}
+const ZN='[一二三四五六七八九十百千○〇零０-９廿卅两\\d]';
+function readChinese(s,name){
+  s=s.replace(/\r\n?/g,'\n').replace(new RegExp('(?<=[^\\n])(第'+ZN+'+回[\\xa0\\u3000 ]{2,})','g'),'\n$1').replace(new RegExp('^('+ZN+'+回[ \\u3000]{3,})','gm'),'第$1');
+  const strip=l=>l.replace(/^[\s\u3000\xa0]+|[\s\u3000\xa0]+$/g,''),raw=s.split('\n'),full=raw.filter(strip),lens=full.map(l=>l.length).sort((a,b)=>a-b),wide=lens[Math.floor(lens.length*.8)]||0;
+  const spaced=raw.length-full.length>full.length*.8,indentRe=/^(\u3000|\t|[ \xa0]{2,})/,marked=wide>60||full.filter(l=>indentRe.test(l)).length<full.length*.7;
+  const main=new RegExp('^(正文)?[ \\u3000]*第 ?'+ZN+'{1,7} ?[回卷章篇节節集折幕]'),extra=/^(楔子|引子|序章|自?序|原序|前言|題記|题记|尾聲|尾声|後記|后记|終章|终章|番外.{0,20})$/,classic=new RegExp('^\\S{1,8}第'+ZN+'+$');
+  const ok=t=>t.length<=48&&!/[。！？；，,”」…]$/.test(t),useMain=full.filter(l=>{const t=strip(l);return main.test(t)&&ok(t)}).length>1;
+  const isHead=t=>ok(t)&&(useMain?main.test(t)||extra.test(t.replace(/[\s\u3000]/g,'')):classic.test(t));
+  const parts=[];let cur=null,para=[],prev='',blank=false,want=false;
+  const begin=label=>{cur={label,box:document.createElement('div'),len:1};parts.push(cur);cur.box.append(el('h2',label))};
+  const flush=()=>{if(para.length){if(!cur)begin(name);const t=para.join('');cur.box.append(el('p',t));cur.len+=t.length;para=[]}};
+  for(const line of raw){const t=strip(line);if(!t){blank=true;continue}if(/^[-—=─_*＊]{4,}$/.test(t)||/^Produced by/.test(t))continue;const flat=t.replace(/[\s\u3000\xa0]+/g,'\u3000');
+    if(isHead(flat)){flush();begin(flat);want=new RegExp('^第'+ZN+'+[卷回章]$').test(flat);prev='';blank=false;continue}
+    if(want&&t.length<=24&&!/[。！？，：]/.test(t)){cur.label+='\u3000'+flat;cur.box.firstChild.textContent=cur.label;want=false;continue}want=false;
+    const ended=/[。！？」”』：…．）；!?]$/.test(prev),fresh=!para.length||(marked&&indentRe.test(line))||(wide>60?ended||blank:ended&&(prev.length<wide*.8||(blank&&!spaced)));
+    if(fresh){flush();if(!useMain&&cur&&cur.len>12000&&!full.some(l=>classic.test(strip(l))))begin('第'+(parts.length+1)+'部分')}
+    para.push(t.replace(/(?<=[^\x00-\x7f])\s+(?=[^\x00-\x7f])/g,''));prev=t;blank=false}
+  flush();const keepers=parts.filter(p=>p.len>12);if(!keepers.length)throw Error('This text file is empty.');
+  return {title:name,author:'',images:{},cover:null,chapters:keepers.map(p=>({html:p.box.innerHTML,len:p.len})),toc:keepers.map((p,i)=>({label:p.label,ch:i}))}}
 function readTxt(buf,name){
-  let s;try{s=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch{s=new TextDecoder('windows-1252').decode(buf)}
+  const s=decodeText(buf);if((s.slice(0,20000).match(/[\u4e00-\u9fff]/g)||[]).length>Math.min(s.length,20000)*.25)return readChinese(s,name);
   const paras=s.replace(/\r\n?/g,'\n').split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean),parts=[];let cur=null;
   for(const p of paras){
     const head=p.length<90&&(/^(chapter|part|book|prologue|epilogue|preface|introduction|adventure|letter|canto|act|volume|stave|section)\b[^a-z]*([ivxlcd\d]+\b|$|[.:—-])/i.test(p)||/^[IVXLC]+\.?(\s+[A-Z][^.]*\.?)?$/.test(p));
@@ -545,6 +570,7 @@ function draw(){
   else{addShelf(shelf.length?'For you':'Good to start with',rest.slice(0,14));
     addShelf(S('世界名著中譯'),sec('world'),'World classics in Chinese');addShelf(S('現代名家'),sec('modern'),'Modern Chinese writers');addShelf(S('中國古典'),sec('classic'),'Chinese classics');addShelf(S('詩詞'),sec('poetry'),'Chinese poetry');
     const en=rest.filter(x=>x.b.lang==='en');addShelf('Short enough for one flight',en.filter(x=>x.b.hours<4));addShelf('Gripping',en.filter(x=>MOODS.Gripping(x.b)));addShelf('Funny',en.filter(x=>MOODS.Funny(x.b)));addShelf('True stories',en.filter(x=>MOODS['True stories'](x.b)));addShelf('Big ideas',en.filter(x=>MOODS.Thoughtful(x.b)))}
+  if(!filtered)drawTopics();
   if(taste.no.length){const u=el('button','Bring back '+taste.no.length+' dismissed','ghost');u.style.marginTop='24px';u.onclick=()=>{taste.no=[];saveTaste();draw()};$('shelves').append(u)}}
 async function showDiscover(){try{await Promise.all([refresh(),loadCatalog(),loadScript()]);search()}catch{$('pick').replaceChildren(el('p','The book list could not be loaded. Connect to the internet and open Discover again.'))}}
 function search(){const q=$('q').value.trim();$('suggest').hidden=!!q;$('results').hidden=!q;if(!q){draw();return}
@@ -552,7 +578,7 @@ function search(){const q=$('q').value.trim();$('suggest').hidden=!!q;$('results
   const hits=catalog.map(b=>{const t=norm(b.title+' '+(b.en||'')),a=norm([b.author,b.translator,b.by].join(' ')),o=norm([b.genres,b.subjects,b.summary,b.about].join(' '));let n=0;
     for(const w of ts){const s=t.includes(w)?4:a.includes(w)?3:o.includes(w)?1:0;if(!s)return null;n+=s}return {b,n}}).filter(Boolean).sort((x,y)=>y.n-x.n).slice(0,20);
   $('hits').replaceChildren(...hits.map(h=>row(h.b)));if(!hits.length)$('hits').append(el('li',window.claude?'Nothing found.':'Nothing in the built-in list. Try searching online.'));
-  $('web').replaceChildren();$('net').hidden=!!window.claude}
+  $('net').hidden=!!window.claude;if(q!==asked){$('web').replaceChildren();asked='';$('online').textContent='Search online';clearTimeout(typing);if(!window.claude&&q.length>(/[\u4e00-\u9fff]/.test(q)?1:2))typing=setTimeout(online,1000)}}
 $('q').oninput=()=>catalog&&search();
 
 /* ---------- Standard Ebooks publishes every book's source on GitHub ---------- */
@@ -593,12 +619,17 @@ function makeEpub(b){
     ...b.chapters.map((c,i)=>['c'+i+'.xhtml',t(X+H+body(c.html)+'</body></html>')])])}
 const keep=(b,d,source)=>store({...d,title:b.title,author:b.author||d.author||'',about:[d.about,b.about].filter(Boolean).join(' ').slice(0,1500)},{file:makeEpub({...d,title:b.title,author:b.author,lang:b.lang,source}),ext:'epub',cat:b.id});
 
-const IA='https://archive.org/';
-async function iaSearch(q,filter,kind){
-  const ws=plainWords(q);if(!ws.length)return [];
-  const query=filter+' AND mediatype:texts AND '+ws.map(w=>'(title:"'+w+'" OR creator:"'+w+'")').join(' AND ');
-  const u=IA+'advancedsearch.php?rows=12&output=json&sort[]=downloads+desc'+['identifier','title','creator','year','language'].map(f=>'&fl[]='+f).join('')+'&q='+encodeURIComponent(query);
-  return ((await getJson(u)).response?.docs||[]).map(d=>({id:kind+':'+d.identifier,item:d.identifier,title:String(first(d.title)).trim(),author:person(d.creator),extra:[kind==='ia'&&d.year,d.language&&!/^en/.test(first(d.language))&&first(d.language)].filter(Boolean).join(' · '),remote:true}))}
+/* Libraries file Chinese books under traditional titles, so a simplified search also tries those. */
+let trad=null;
+async function spellings(w){if(!/[\u4e00-\u9fff]/.test(w))return [w];if(!trad)try{trad=await (await fetch('traditional.json')).json()}catch{return [w]}
+  let out=[''];for(const c of w){const o=trad[c]||c;out=out.flatMap(x=>[...o].map(y=>x+y)).slice(0,6)}return [...new Set([w,...out,simple(w)])].slice(0,8)}
+const IA='https://archive.org/',PAGE=24;
+async function iaList(query,kind,page=1){
+  const u=IA+'advancedsearch.php?rows='+PAGE+'&page='+page+'&output=json&sort[]=downloads+desc'+['identifier','title','creator','year','language'].map(f=>'&fl[]='+f).join('')+'&q='+encodeURIComponent(query+' AND mediatype:texts'),r=(await getJson(u)).response||{docs:[],numFound:0};
+  const items=r.docs.map(d=>({id:kind+':'+d.identifier,item:d.identifier,title:String(first(d.title)).trim(),author:person(d.creator),extra:[kind==='ia'&&d.year,d.language&&!/^en/.test(first(d.language))&&first(d.language)].filter(Boolean).join(' · '),remote:true}));
+  return {items,total:r.numFound,next:page*PAGE<Math.min(r.numFound,9900)?page+1:null}}
+async function iaSearch(q,filter,kind,page){const ws=plainWords(q);if(!ws.length)return {items:[],total:0};
+  const each=await Promise.all(ws.map(async w=>'('+(await spellings(w)).map(x=>'title:"'+x+'" OR creator:"'+x+'"').join(' OR ')+')'));return iaList(filter+' AND '+each.join(' AND '),kind,page)}
 async function iaFiles(b){const m=await getJson(IA+'metadata/'+encodeURIComponent(b.item));
   b.about=[].concat(m.metadata?.subject||[]).join(', ');return (m.files||[]).filter(f=>f.private!=='true').map(f=>({...f,size:+f.size||0}))}
 async function iaGrab(b,f,say){
@@ -616,31 +647,33 @@ const WIKI_JUNK='style,script,.noprint,.ws-noexport,.mw-editsection,.wst-header,
 async function wikiPage(lang,page){
   const p=(await wiki(lang,{action:'parse',page,prop:'text|displaytitle',redirects:1,disableeditsection:1})).parse;if(!p)throw Error('That entry could not be read.');
   return {title:p.title,doc:new DOMParser().parseFromString(p.text,'text/html')}}
+const wikiBook=(t,lang)=>({id:'ws:'+lang+':'+t,page:t,lang,title:t,author:'',extra:LANGS[lang],remote:true});
 function wikiChapter(doc,label){doc.querySelectorAll(WIKI_JUNK).forEach(n=>n.remove());
   const out=document.implementation.createHTMLDocument('').createElement('div'),h=el('h2',label);clean(doc.body,out,{path:'',index:new Map(),imgs:new Set()});
   out.querySelectorAll('img').forEach(i=>i.remove());const len=out.textContent.trim().length;out.prepend(h);return {html:out.innerHTML,len}}
 
+const SCANS='format:EPUB AND date:[1000-01-01 TO 1929-12-31] AND NOT collection:(gutenberg OR inlibrary OR printdisabled OR opensource) AND NOT access-restricted-item:true';
 const SOURCES={
   'Standard Ebooks':{note:'Carefully proofread English classics',
-    async search(q){const found=(await getJson('https://api.github.com/search/repositories?per_page=15&q='+encodeURIComponent(plainWords(q).join(' ')+' org:standardebooks in:name,description'))).items;
+    async search(q,page=1){const res=await getJson('https://api.github.com/search/repositories?per_page=24&page='+page+'&q='+encodeURIComponent(plainWords(q).join(' ')+' org:standardebooks in:name,description')),found=res.items||[];
       const known=new Set(catalog.map(x=>x.id)),nice=s=>s.replace(/-/g,' ').replace(/(^| )\p{L}/gu,c=>c.toUpperCase());
-      return found.filter(i=>i.name.includes('_')&&!known.has(i.name)).map(i=>{const m=/edition of (.+), by (.+?)\.?$/i.exec(i.description||''),[a,t]=i.name.split('_');
-        return {id:i.name,branch:i.default_branch,title:m?m[1]:nice(t),author:m?m[2]:nice(a),remote:true}})},
+      return {total:null,next:page*24<(res.total_count||0)?page+1:null,items:found.filter(i=>i.name.includes('_')&&!known.has(i.name)).map(i=>{const m=/edition of (.+), by (.+?)\.?$/i.exec(i.description||''),[a,t]=i.name.split('_');
+        return {id:i.name,branch:i.default_branch,title:m?m[1]:nice(t),author:m?m[2]:nice(a),remote:true}})}},
     get:getRemote},
   'Project Gutenberg':{note:'Tens of thousands of classics, from the Internet Archive’s copy',
-    search:q=>iaSearch(q,'collection:gutenberg','pg'),
+    search:(q,page)=>iaSearch(q,'collection:gutenberg','pg',page),
     async get(b,say){const fs=(await iaFiles(b)).filter(f=>/^[^/]+\.txt$/i.test(f.name)&&!/readme/i.test(f.name)),rate=f=>/-0\.txt$/.test(f.name)?3:/-8\.txt$/.test(f.name)?2:1,f=fs.sort((x,y)=>rate(y)-rate(x)||y.size-x.size)[0];
       if(!f)throw Error('This one has no readable text (it may be audio or images).');return keep(b,readTxt(trimGutenberg(await iaGrab(b,f,say)),b.title),IA+'details/'+b.item)}},
-  'Internet Archive':{note:'Library scans from before 1930. Text is read by machine, so expect some errors',
-    search:q=>iaSearch(q,'format:EPUB AND date:[1000-01-01 TO 1929-12-31] AND NOT collection:(gutenberg OR inlibrary OR printdisabled OR opensource) AND NOT access-restricted-item:true','ia'),
+  'Internet Archive':{note:'Scans from before 1930, read by machine, so expect some errors',
+    search:(q,page)=>iaSearch(q,SCANS,'ia',page),
     async get(b,say){const fs=await iaFiles(b),e=fs.find(f=>/\.epub$/i.test(f.name)&&!/_lcp|_daisy/i.test(f.name)),t=fs.find(f=>/_djvu\.txt$/i.test(f.name));
       if(e&&(e.size<2.5e7||!t))try{const buf=await iaGrab(b,e,say),d=await readEpub(buf,b.title);return await store({...d,title:b.title,author:b.author||d.author,about:b.about},{file:buf,ext:'epub',cat:b.id})}catch(x){if(!t||x.name==='QuotaExceededError')throw x}
       if(!t)throw Error('This scan has no readable text.');return keep(b,readTxt(await iaGrab(b,t,say),b.title),IA+'details/'+b.item)}},
   'Wikisource':{note:'Free texts in many languages',
-    async search(q){const lang=/[\u3040-\u30ff]/.test(q)?'ja':/[\u4e00-\u9fff]/.test(q)&&wlang!=='ja'?'zh':/[\u0b80-\u0bff]/.test(q)?'ta':/[\u0600-\u06ff]/.test(q)?'ar':wlang;
-      const r=await wiki(lang,{action:'query',list:'search',srsearch:plainWords(q).map(w=>'intitle:"'+w+'"').join(' '),srnamespace:0,srlimit:40}),seen=new Set();
+    async search(q,page=0){const lang=/[\u3040-\u30ff]/.test(q)?'ja':/[\u4e00-\u9fff]/.test(q)&&wlang!=='ja'?'zh':/[\u0b80-\u0bff]/.test(q)?'ta':/[\u0600-\u06ff]/.test(q)?'ar':wlang;
+      const r=await wiki(lang,{action:'query',list:'search',srsearch:plainWords(q).map(w=>'intitle:"'+w+'"').join(' '),srnamespace:0,srlimit:50,sroffset:page}),seen=new Set();
       for(const x of r.query?.search||[])seen.add(x.title.split('/')[0]);
-      return [...seen].slice(0,12).map(t=>({id:'ws:'+lang+':'+t,page:t,lang,title:t,author:'',extra:LANGS[lang],remote:true}))},
+      return {total:null,next:r.continue?.sroffset||null,items:[...seen].map(t=>wikiBook(t,lang))}},
     async get(b,say){
       const main=await wikiPage(b.lang,b.page),root=main.title+'/',hrefs=new Map((b.pages||[]).map(t=>[t,t.split('/').pop().replace(/ \(.*/,'')]));
       if(b.links&&!b.pages)main.doc.querySelectorAll(WIKI_JUNK).forEach(n=>n.remove());
@@ -658,18 +691,35 @@ function fromLink(q){let m;
   if(m=/archive\.org\/details\/([\w.-]+)/.exec(q))return ['Internet Archive',{id:'ia:'+m[1],item:m[1],title:m[1],author:'',remote:true}];
   if(m=/([a-z-]{2,12})\.(?:m\.)?wikisource\.org\/wiki\/([^?#\s]+)/.exec(q)){let t;try{t=decodeURIComponent(m[2]).replace(/_/g,' ')}catch{return null}return ['Wikisource',{id:'ws:'+m[1]+':'+t,page:t,lang:m[1],title:t,author:'',extra:LANGS[m[1]]||m[1],remote:true}]}
   return null}
+/* Lists one page of results with a button for the next, for searches and for browsing. */
+async function pages(box,note,get,load){
+  const p=el('p','Searching…','hint'),ul=el('ul',null,'find'),more=el('button','Show more','ghost');p.setAttribute('role','status');more.hidden=true;more.style.marginTop='16px';box.append(p,ul,more);
+  const seen=new Set();let at,shown=0;
+  const run=async()=>{more.disabled=true;try{const r=await load(at);at=r.next;const fresh=r.items.filter(x=>!seen.has(x.id)&&seen.add(x.id));shown+=fresh.length;ul.append(...fresh.map(x=>row(x,null,get)));
+      p.textContent=shown?(r.total?r.total.toLocaleString('en')+(r.total===1?' book. ':' books. '):'')+note:'Nothing found here.';more.hidden=!at}
+    catch(e){const m=/^(Busy|Not |You)/.test(e.message)?e.message:'Not available right now.';shown?toast(m):p.textContent=m;more.hidden=!shown;more.textContent='Try again'}more.disabled=false};
+  more.onclick=()=>{more.textContent='Show more';run()};await run();return shown}
+let asked='',typing;
 async function online(){
-  const q=$('q').value.trim();if(!q)return;const b=$('online'),box=$('web');$('q').blur();b.disabled=true;b.textContent='Searching…';box.replaceChildren();
-  const link=fromLink(q),gid=/gutenberg\.org\/(?:ebooks|files|cache\/epub)\/(\d+)/.exec(q);
-  const names=link?[link[0]]:gid?['Project Gutenberg']:Object.keys(SOURCES).filter(n=>only==='All sources'||n===only);
-  await Promise.all(names.map(async n=>{
-    const s=SOURCES[n],h=el('h2',n),p=el('p','Searching…','hint'),ul=el('ul',null,'find');box.append(h,p,ul);p.setAttribute('role','status');
-    try{const found=link?[link[1]]:gid?(await getJson(IA+'advancedsearch.php?rows=1&output=json&fl[]=identifier&fl[]=title&fl[]=creator&q='+encodeURIComponent('collection:gutenberg AND identifier:*'+gid[1].padStart(5,'0')+'gut'))).response.docs.map(d=>({id:'pg:'+d.identifier,item:d.identifier,title:first(d.title),author:person(d.creator),remote:true})):await s.search(q);
-      p.textContent=found.length?s.note:'Nothing found here.';ul.append(...found.map(x=>row(x,null,s.get)))}
-    catch(e){p.textContent=/^(Busy|Not |You)/.test(e.message)?e.message:'Not available right now.'}}));
-  b.disabled=false;b.textContent='Search online'}
-$('online').onclick=online;$('q').onkeydown=e=>{if(e.key==='Enter')online()};
-function sourceBar(){chips('srcs',{'All sources':1,...SOURCES},only,k=>{only=k;sourceBar();$('web').childElementCount&&online()},true);
+  const q=$('q').value.trim();clearTimeout(typing);if(!q||!catalog)return;const b=$('online'),box=el('div');asked=q;$('web').replaceChildren(box);b.textContent='Searching…';
+  const link=fromLink(q),gid=/gutenberg\.org\/(?:ebooks|files|cache\/epub)\/(\d+)/.exec(q),zh=/[\u4e00-\u9fff]/.test(q);
+  let names=link?[link[0]]:gid?['Project Gutenberg']:Object.keys(SOURCES).filter(n=>only==='All sources'||n===only);
+  if(zh&&names.length>1)names=['Project Gutenberg','Wikisource','Internet Archive'];
+  const spots=names.map(n=>{const d=el('div');d.append(el('h2',n));box.append(d);return d});
+  await Promise.all(names.map((n,i)=>pages(spots[i],SOURCES[n].note+'.',SOURCES[n].get,page=>link?{items:[link[1]]}:gid?iaList('collection:gutenberg AND identifier:*'+gid[1].padStart(5,'0')+'gut','pg'):SOURCES[n].search(q,page))));
+  if(asked===q)b.textContent='Search online'}
+$('online').onclick=()=>{$('q').blur();online()};$('q').onkeydown=e=>{if(e.key==='Enter'){e.target.blur();online()}};
+
+/* ---------- browse whole collections by topic ---------- */
+const ZHG='collection:gutenberg AND language:(chi OR zh OR zho OR chinese)',gut=q=>['Project Gutenberg',p=>iaList('collection:gutenberg AND '+q,'pg',p)],subj=s=>gut('subject:"'+s+'"');
+const cats=(...names)=>['Wikisource',async at=>{let [n,c]=at||[0,''];const r=await wiki('zh',{action:'query',list:'categorymembers',cmtitle:'Category:'+names[n],cmnamespace:0,cmlimit:100,...(c?{cmcontinue:c}:{})}),seen=new Set((r.query?.categorymembers||[]).map(x=>x.title.split('/')[0]));
+  const nc=r.continue?.cmcontinue;return {total:null,items:[...seen].map(t=>wikiBook(t,'zh')),next:nc?[n,nc]:n+1<names.length?[n+1,'']:null}}];
+const TOPICS={zh:{'古登堡全部中文書':gut('language:(chi OR zh OR zho OR chinese)'),'明清小說':cats('清朝小說','明朝小說','章回小說'),'武俠小說':cats('武俠小說'),'公案小說':cats('公案小說'),'志怪筆記':cats('志怪小說','筆記小說'),'魯迅作品':cats('魯迅'),'散文':cats('散文'),'詩詞集':cats('詩集','詞集'),'哲學':cats('哲學'),'史書':cats('二十四史','史部'),'諸子':cats('子部'),'道教典籍':cats('道教典籍'),'佛經':cats('佛經'),'中醫':cats('中醫','醫書'),'家訓蒙學':cats('家訓','蒙學'),'中文舊書掃描':['Internet Archive',p=>iaList(SCANS+' AND language:(chi OR zh OR zho OR chinese)','ia',p)]},
+  en:{'All of Gutenberg':gut('language:(eng OR en OR english)'),'Science fiction':subj('Science fiction'),Detective:subj('Detective and mystery stories'),Adventure:subj('Adventure stories'),Romance:subj('Love stories'),'Short stories':subj('Short stories'),Ghosts:subj('Ghost stories'),'Fairy tales':subj('Fairy tales'),Humour:subj('Humor'),History:subj('History'),Travel:subj('Travel'),Biography:subj('Biography'),Philosophy:subj('Philosophy'),Psychology:subj('Psychology'),Poetry:subj('Poetry'),Cooking:subj('Cooking'),'Library scans':['Internet Archive',p=>iaList(SCANS,'ia',p)]}};
+function drawTopics(){if(window.claude)return;const wrap=el('div');wrap.append(el('h2','Browse the full libraries'),el('p','Over 500,000 free books to download. Needs a connection.','hint'));wrap.className='topics';
+  for(const k of lang==='English'?['en']:lang==='中文'?['zh']:['zh','en']){const g=el('div',null,'cloud');for(const [name,[src,load]] of Object.entries(TOPICS[k])){const b=el('button',T(name),'ghost');b.onclick=()=>{const box=el('div');sheet(T(name),box);pages(box,SOURCES[src].note+'.',SOURCES[src].get,load)};g.append(b)}wrap.append(g)}
+  $('shelves').append(wrap)}
+function sourceBar(){chips('srcs',{'All sources':1,...SOURCES},only,k=>{only=k;sourceBar();online()},true);
   $('wl').hidden=!/All|Wiki/.test(only)}
 $('wsel').append(...Object.keys(LANGS).map(k=>{const o=el('option',LANGS[k]);o.value=k;return o}));$('wsel').value=wlang;
 $('wsel').onchange=()=>{wlang=$('wsel').value;try{localStorage.setItem('carry-on-wiki',wlang)}catch{}};

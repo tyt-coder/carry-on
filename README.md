@@ -5,7 +5,8 @@ A personal ebook reader for the iPhone Home Screen that works offline.
 - **Discover:** 215 free books, in English and Chinese, suggested by mood, reading time and what you have read, quoted or dismissed. This is worked out on the phone; nothing is sent anywhere.
 - **中文:** 88 Chinese books: classics, modern writers, poetry, and world classics in Chinese translation (林紓, 魯迅, 朱生豪, 嚴復 and others). Every Chinese book can be read in 简体 or 繁體.
 - **Get:** 168 books are stored in this repository, so they always work. The other 47 are fetched from Chinese Wikisource.
-- **Search online:** searches four free sources at once, and downloads to the phone. You can also paste a Gutenberg, Internet Archive or Wikisource link.
+- **Search online:** starts by itself as you type, and searches four free libraries (over 500,000 books), with a button for more results. Simplified searches also find traditional titles. You can also paste a Gutenberg, Internet Archive or Wikisource link.
+- **Browse the full libraries:** topics at the bottom of Discover open whole collections, such as 明清小说, 武侠小说, 中医, science fiction or cooking. Edit `TOPICS` in `index.html` to change them.
 
   | Source | What it has | How the app reads it |
   |---|---|---|
@@ -14,7 +15,7 @@ A personal ebook reader for the iPhone Home Screen that works offline.
   | Internet Archive | Library scans from before 1930 | Its public search and download service |
   | Wikisource | Free texts in many languages | Its public API |
 
-- **Library:** also opens your own EPUB and TXT files. Copy-protected store books will not open.
+- **Library:** also opens your own EPUB and TXT files, including Chinese TXT novels in UTF-8, GB or Big5, split into chapters. Copy-protected store books will not open.
 - **Reader:** tap the edges to turn pages and the middle for controls. Remembers your place, saves quotes, shows time left, and has four themes.
 
 ## Put it online
@@ -28,7 +29,7 @@ A personal ebook reader for the iPhone Home Screen that works offline.
 - `index.html` is the whole app. `sw.js` keeps it available offline; raise the number in `CACHE` when changing it.
 - To add a source, add an entry to `SOURCES` in `index.html`. The site must allow downloads from other websites (CORS) and offer books that are free to share.
 - `catalog.json`, `books/` and `covers/` are made by `tools/build_books.py` (English), then `tools/build_chinese.py` (Chinese).
-- `simplified.json` is the Traditional to Simplified table, from [OpenCC](https://github.com/BYVoid/OpenCC) (Apache 2.0).
+- `simplified.json` and `traditional.json` are the script conversion tables, from [OpenCC](https://github.com/BYVoid/OpenCC) (Apache 2.0).
 - `young-serif.woff` is the Young Serif font (see `font-licence.txt`).
 
 ## Books
