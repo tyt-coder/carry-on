@@ -145,6 +145,15 @@ dialog::backdrop{background:#0008}
 blockquote.q{margin:0;padding:16px 0 8px;border-bottom:1px solid var(--line);white-space:pre-wrap;font:18px/1.55 var(--book)}.q button{color:var(--accent);padding:0 18px 0 0;font:600 15px system-ui}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(92px + var(--end));z-index:9;max-width:480px;margin:auto;background:var(--ink);color:var(--bg);padding:13px 18px;border-radius:14px;box-shadow:0 6px 22px #0005}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* text boxes */
+input[type=search]::-webkit-search-cancel-button{display:none}.clr{position:relative;display:block;min-width:0}.clr.f{margin:4px 0 14px}.clr>input{width:100%;margin:0!important;padding-right:46px!important;text-overflow:ellipsis}.linkrow .clr{flex:1;margin:0}.look .clr{margin:0 0 8px}
+.wipe{position:absolute;right:0;top:0;bottom:0;min-width:46px;min-height:0;padding:0;font-size:0;display:flex;align-items:center;justify-content:center}.wipe::before{content:"✕";font:700 11px/22px system-ui;width:22px;height:22px;border-radius:50%;background:var(--soft);color:var(--bg);text-align:center}
+.clr>input:placeholder-shown~.wipe,.clr>input:disabled~.wipe{display:none}.paste{position:absolute;right:5px;top:50%;transform:translateY(-50%);min-height:38px;padding:0 12px;border-radius:10px;background:var(--tint);color:var(--accent);font-weight:600;font-size:15px}.clr>input:not(:placeholder-shown)~.paste,.clr>input:disabled~.paste{display:none}.clr>input[type=url]:placeholder-shown{padding-right:78px!important}
+/* thumbnails */
+.find-box>svg{z-index:1}.still.thumbnow{width:170px}.thumbacts{position:sticky;bottom:0;background:var(--panel);padding:12px 0 6px;z-index:3}
+.still{container-type:inline-size}.art{width:100%;height:100%;display:grid;place-items:center;color:#fff;font:600 30cqw/1 system-ui;overflow:hidden;white-space:nowrap}.art.long{font-size:20cqw}.art svg{width:36cqw;height:36cqw;stroke-width:1.5}
+.thumbnow{width:200px;margin:6px auto 16px}.emos{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:6px;margin:8px 0 16px}.emos button{min-width:0;min-height:50px;padding:0;font-size:27px;display:grid;place-items:center;border:2px solid transparent;background:var(--tint)}.emos [aria-pressed=true],.dabs [aria-pressed=true]{border-color:var(--accent)}
+.dabs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 18px}.dabs button{width:44px;min-width:44px;padding:0;border-radius:50%;border:3px solid transparent;background-clip:padding-box}
 /* videos */
 .linkbtn{display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:14px;width:max-content}#dc ol{padding-left:22px;line-height:1.7}
 .still{position:relative;width:100%;aspect-ratio:16/9;background:var(--tint);border-radius:10px;overflow:hidden;flex:none}.still img{width:100%;height:100%;object-fit:cover;display:block}.still em{position:absolute;right:6px;bottom:6px;background:#000c;color:#fff;font:600 12px/1 system-ui;padding:4px 6px;border-radius:5px}
@@ -499,7 +508,14 @@ $('save').onpointerdown=e=>e.preventDefault();
 $('save').onclick=()=>{st.quotes.push({text:lastSel,ch:st.ch,frac:st.frac});flush();getSelection().removeAllRanges();$('save').hidden=true;toast('Quote saved')};
 
 /* ---------- sheets ---------- */
-function sheet(title,...nodes){$('dt').textContent=title;$('dc').replaceChildren(...nodes);if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0}
+/* Every text box gets a clear button, and address boxes a Paste button while empty. CSS shows and hides them. */
+function tidyInputs(root){for(const i of root.querySelectorAll('input[type=search],input[type=url],input[type=text],input:not([type])')){if(i.closest('.clr'))continue;
+  const w=el('span',null,'clr'+(i.classList.contains('field')?' f':'')),x=el('button','✕','wipe'),on=document.activeElement===i;if(!i.placeholder)i.placeholder=' ';x.type='button';x.setAttribute('aria-label','Clear');
+  x.onclick=e=>{e.preventDefault();i.value='';i.dispatchEvent(new Event('input',{bubbles:true}));i.focus()};i.replaceWith(w);w.append(i,x);
+  if(i.type==='url'&&navigator.clipboard?.readText){const p=el('button','Paste','paste');p.type='button';p.onclick=async e=>{e.preventDefault();try{const t=(await navigator.clipboard.readText()).trim();if(!t)return toast('Nothing to paste.');i.value=t;i.dispatchEvent(new Event('input',{bubbles:true}))}catch{i.focus();toast('Press and hold in the box to paste.')}};w.append(p)}
+  if(on)i.focus()}}
+new MutationObserver(l=>{if(l.some(m=>m.addedNodes.length))tidyInputs(document.body)}).observe(document.body,{childList:true,subtree:true});tidyInputs(document.body);
+function sheet(title,...nodes){$('dt').textContent=title;$('dc').replaceChildren(...nodes);tidyInputs($('dc'));if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0}
 $('close').onclick=()=>$('dlg').close();
 $('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
 /* Plain text of every chapter. Character positions match the page, so a result can be scrolled to exactly. */

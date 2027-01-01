@@ -241,12 +241,34 @@ async function addVideoFile(f){
   const now=Date.now();await vput({id,title:f.name.replace(/\.[^.]+$/,''),by:'',type:f.type||typeOf(f.name),size:f.size,got:f.size,dur:look.dur||0,poster:look.img||'',subs:[],pos:0,added:now,opened:now,state:'done'})}
 $('vfile').onchange=async e=>{const files=[...e.target.files];e.target.value='';if(!files.length)return;toast('Adding…');let n=0;navigator.storage?.persist?.().catch(()=>{});for(const f of files)try{await addVideoFile(f);n++}catch(err){toast(f.name+': '+(err.name==='QuotaExceededError'?'not enough space on this phone.':err.message||'could not be added.'))}if(n===files.length)toast(n===1?'Video added':n+' videos added');showLibrary()};
 
+/* ---------- thumbnails: an emoji, a short word or a simple icon instead of a scene ---------- */
+const EMOJI=[...'🎬🍿🎥📺🎞️🎭😂😱😍🥷🕵️👻🚀🌍✈️🏔️🏝️🏛️📚🎓🧠🔬💻🎵⚽🏎️🍜🐱🐼🌸⭐❤️'.matchAll(/\p{Extended_Pictographic}\ufe0f?/gu)].map(m=>m[0]);
+const ICONS={play:'<path d="M8 5v14l11-7z"/>',film:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v14M16 5v14M3 10h5M3 14h5M16 10h5M16 14h5"/>',star:'<path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.200 9.400l6.100-.8z"/>',heart:'<path d="M12 20S4 15 4 9.200A4.200 4.200 0 0 1 12 7a4.200 4.200 0 0 1 8 2.200C20 15 12 20 12 20z"/>',book:'<path d="M12 6c-2-1.500-5-2-8-1.500v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500v-13c-3-.5-6 0-8 1.500zM12 6v13"/>',music:'<path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',bulb:'<path d="M9 18h6M10 21h4M8.500 15A6 6 0 1 1 15.500 15c-.6.600-.9 1.500-1 3h-5c-.1-1.500-.4-2.400-1-3z"/>'};
+const TINTS=['#26436e','#1f3350','#2c4f52','#3f6b3a','#8a5a1a','#a33a24','#7a2b4b','#433a63','#3a3f47'];
+const isEmoji=t=>/\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u.test(t);
+const shortMark=t=>{t=t.trim();const g=window.Intl?.Segmenter?[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(t)].map(x=>x.segment):[...t];return g[0]&&isEmoji(g[0])?g[0]:g.slice(0,4).join('')};
+function art(i){const d=el('div',null,'art');d.style.background=i.c;if(i.k==='icon')d.innerHTML='<svg viewBox="0 0 24 24">'+(ICONS[i.v]||ICONS.play)+'</svg>';else{d.textContent=i.v;if(!isEmoji(i.v)&&[...i.v].length>2)d.classList.add('long')}return d}
+async function editThumb(id){
+  const job=jobs.get(id),v=job?.v||await vget(id);if(!v)return;let now=v.icon?{...v.icon}:{k:'text',v:EMOJI[0],c:TINTS[0]};
+  const look=el('div',null,'still thumbnow'),em=el('div',null,'emos'),ic=el('div',null,'emos'),dabs=el('div',null,'dabs'),own=el('input'),save=el('button','Save','main'),back=el('button','Use the video scene','ghost'),acts=el('div',null,'acts thumbacts'),all=[];
+  own.className='field';own.type='text';own.autocomplete='off';own.placeholder='Any emoji, or up to 4 letters';own.setAttribute('aria-label','Your own emoji or letters');if(v.icon?.k==='text'&&!EMOJI.includes(v.icon.v))own.value=v.icon.v;
+  const draw=()=>{look.replaceChildren(art(now));for(const [b,k,x] of all)b.setAttribute('aria-pressed',k==='c'?now.c===x:now.k===k&&now.v===x)};
+  const add=(box,k,x,label,fill)=>{const b=el('button');fill(b);b.setAttribute('aria-label',label);b.onclick=()=>{if(k==='c')now.c=x;else{now.k=k;now.v=x;own.value=''}draw()};all.push([b,k,x]);box.append(b)};
+  for(const x of EMOJI)add(em,'text',x,x,b=>b.textContent=x);for(const x in ICONS)add(ic,'icon',x,x+' icon',b=>b.innerHTML='<svg viewBox="0 0 24 24">'+ICONS[x]+'</svg>');
+  TINTS.forEach((x,n)=>add(dabs,'c',x,'Background '+(n+1),b=>b.style.backgroundColor=x));
+  own.oninput=()=>{const t=shortMark(own.value);if(t){now.k='text';now.v=t;draw()}};
+  const keep=async icon=>{const live=jobs.get(id)?.v||await vget(id);if(!live)return;if(icon)live.icon=icon;else delete live.icon;try{await vput(live)}catch{return toast('The thumbnail could not be saved.')}$('dlg').close();await drawVideos();toast('Thumbnail changed')};
+  save.onclick=()=>keep(now);back.onclick=()=>keep(null);acts.append(save,...(v.icon?[back]:[]));
+  sheet('Thumbnail',look,el('p','Emoji','hint'),em,el('p','Your own','hint'),own,el('p','Icons','hint'),ic,el('p','Background','hint'),dabs,acts);draw()}
+/* The lock screen shows the chosen picture too, never the scene it replaced. */
+function artUrl(i){try{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle=i.c;x.fillRect(0,0,256,256);if(i.k!=='icon'){x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.font='600 '+(isEmoji(i.v)?130:Math.min(120,210/[...i.v].length))+'px system-ui';x.fillText(i.v,128,136)}return c.toDataURL()}catch{return ''}}
+
 /* ---------- library ---------- */
 async function drawVideos(){
   const list=(await db(['videos'],'readonly',t=>t.objectStore('videos').getAll())).sort((a,b)=>b.opened-a.opened);$('vids').hidden=!list.length;if(list.length)$('empty').hidden=true;
   const room=await roomLeft(),sum=list.reduce((n,v)=>n+(v.got||0),0);$('vroom').textContent=[sum?sizeOf(sum)+' used':'',room!=null?'about '+sizeOf(room)+' free':''].filter(Boolean).join(' · ');
   $('vgrid').replaceChildren(...list.map(v=>{const li=el('li'),t=el('button',null,'tile vtile'),p=el('div',null,'still'),x=el('button',null,'dots'),d=el('span'),job=jobs.get(v.id),busy=!!job,done=v.state==='done';t.dataset.video=v.id;
-    if(v.poster||(!done&&v.img)){const i=el('img');i.alt='';i.src=v.poster||v.img;i.onerror=()=>i.remove();p.append(i)}if(done&&v.dur)p.append(el('em',clock(v.dur)));
+    if(v.icon)p.append(art(v.icon));else if(v.poster||(!done&&v.img)){const i=el('img');i.alt='';i.src=v.poster||v.img;i.onerror=()=>i.remove();p.append(i)}if(done&&v.dur)p.append(el('em',clock(v.dur)));
     const all=v.size||v.guess,now=busy&&job.now||v.got||0,pct=done?(v.dur?v.pos/v.dur:0):v.hls?job?.frac||0:all?now/all:0;
     t.append(p,el('b',v.title),el('span',done?(v.seen?'Watched':v.pos>5?clock(Math.max(0,v.dur-v.pos))+' left':'New'):busy?(working===job?(v.hls?Math.floor(pct*100)+'%':all?Math.floor(pct*100)+'% of '+sizeOf(all):'Downloading'):'Waiting'):(v.why||'Interrupted')+' · tap to continue'));
     if(!done||pct>.01){const r=el('div',null,'bar'),i=el('i');i.style.width=Math.min(100,pct*100)+'%';r.append(i);t.append(r)}
@@ -257,6 +279,7 @@ async function manageVideo(id){const job=jobs.get(id),v=job?.v||await vget(id);i
   nodes.push(el('p',[v.by,v.dur?clock(v.dur):'',sizeOf(v.size||v.guess)].filter(Boolean).join(' · '),'hint'));
   if(job)add('Pause download',()=>{$('dlg').close();if(working===job)job.ctl?.abort();else{jobs.delete(id);v.state='stopped';v.why='Paused';vput(v).then(drawVideos)}});
   else if(v.state!=='done')add('Continue download',()=>{$('dlg').close();resumeVideo(v)});
+  add('Change thumbnail',()=>editThumb(id));
   if(v.state==='done'){add('Rename',()=>rename(v,'videos'));add('Add subtitles (SRT or VTT)',()=>{subsFor=id;$('sfile').click()});
     if(v.pos>5||v.seen)add('Start from the beginning',async()=>{$('dlg').close();v.pos=0;v.seen=false;await vput(v);playVideo(id)});
     add('Save a copy to Files',async()=>{try{const b=await vblob(v),f=new File([b],v.title.replace(/[^\p{L}\p{N} ._-]/gu,'').slice(0,80)+({'video/webm':'.webm','video/quicktime':'.mov'}[v.type]||'.mp4'),{type:v.type});if(navigator.canShare?.({files:[f]}))await navigator.share({files:[f]});else{const a=el('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}}catch(e){if(e.name!=='AbortError')toast('The copy could not be saved.')}})}
@@ -274,7 +297,7 @@ async function playVideo(id){
   let b;try{b=await vblob(v)}catch{}if(pv!==v)return;if(!b?.size){$('vnote').textContent='This video’s file is missing. Remove it and download it again.';return}
   pvUrl=URL.createObjectURL(b);V.replaceChildren(...(v.subs||[]).map(s=>{const t=el('track'),u=URL.createObjectURL(new Blob([s.vtt],{type:'text/vtt'}));trackUrls.push(u);t.kind='subtitles';t.label=s.label;t.src=u;return t}));
   V.src=pvUrl;V.load();V.playbackRate=V.defaultPlaybackRate=v.rate||1;$('rate').textContent=(v.rate||1)+'×';setCc(v.cc??-1);$('cc').hidden=!v.subs?.length;
-  V.play().catch(()=>{});try{navigator.mediaSession.metadata=new MediaMetadata({title:v.title,artist:v.by||'Carry-On',artwork:v.poster?[{src:v.poster}]:[]})}catch{}vput(v)}
+  V.play().catch(()=>{});try{navigator.mediaSession.metadata=new MediaMetadata({title:v.title,artist:v.by||'Carry-On',artwork:v.icon?[{src:artUrl(v.icon)}]:v.poster?[{src:v.poster}]:[]})}catch{}vput(v)}
 V.onloadedmetadata=()=>{if(!pv)return;if(isFinite(V.duration))pv.dur=V.duration;if(pv.seen){pv.pos=0;pv.seen=false}if(pv.pos>5&&pv.pos<V.duration-5)V.currentTime=Math.max(0,pv.pos-3)};
 const keepPlace=()=>{if(!pv||!V.currentTime)return;pv.pos=V.currentTime;if(pv.dur&&pv.pos>pv.dur*.96)pv.seen=true;lastSave=Date.now();if(!pv.poster){const g=grab(V);if(g)pv.poster=g}return vput(pv).catch(()=>{})};
 V.ontimeupdate=()=>{if(Date.now()-lastSave>5000)keepPlace()};V.onpause=keepPlace;V.onended=()=>{keepPlace()};

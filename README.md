@@ -11,6 +11,7 @@ A personal ebook reader for the iPhone Home Screen that works offline.
 - **Videos:** Discover, then Videos. Finds free films, lectures and clips on Internet Archive (curated collections only), PeerTube sites, NASA and Wikimedia Commons, and keeps them on the phone for offline viewing. You can add your own MP4 or MOV files and SRT or VTT subtitles. The code is in `video.js`; edit `VTOPICS` and `TUBES` there to change topics and sites. Sites that forbid downloads, such as YouTube and Netflix, are not supported.
 - **Video behind a play button:** + then Video from a web page. Looks through a public page for its video file or HLS stream; `stream.js` joins stream pieces into one MP4 on the phone. Encrypted, login-only and live videos are refused, and it only works where the site allows other apps to fetch the file.
 - **Videos that load only after a tap:** the app gives you a small Safari bookmark (`finder` in `video.js`). Press play, tap the bookmark, copy the address and paste it in Carry-On. It sends nothing anywhere and skips copy-protected video.
+- **Thumbnails:** a video's options let you replace its scene with an emoji, a few letters or an icon. Edit `EMOJI`, `ICONS` and `TINTS` in `video.js` to change the choices.
 - **Your books:** rename a book from its options. Contents has a search box for the text of the whole book.
 - **Browse the full libraries:** topics at the bottom of Discover open whole collections, such as 明清小说, 武侠小说, 中医, science fiction or cooking. Edit `TOPICS` in `index.html` to change them.
 
