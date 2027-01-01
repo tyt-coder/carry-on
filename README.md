@@ -19,6 +19,7 @@ A personal ebook reader for the iPhone Home Screen that works offline.
   | Internet Archive | Library scans from before 1930 | Its public search and download service |
   | Wikisource | Free texts in many languages | Its public API |
 
+- **Save a blog or web page:** tap +, paste an address, and choose posts. They become one clean book without adverts, menus or pop-ups. Blogs that allow it are read directly; others go through [Jina Reader](https://jina.ai/reader), after asking once. Public pages only.
 - **Library:** also opens your own EPUB and TXT files, including Chinese TXT novels in UTF-8, GB or Big5, split into chapters. Copy-protected store books will not open.
 - **Reader:** tap the edges to turn pages and the middle for controls. Remembers your place, saves quotes, shows time left, and has four themes.
 

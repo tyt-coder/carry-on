@@ -100,7 +100,8 @@ input[type=search]{width:100%;min-height:50px;padding:0 16px 0 48px;border:1px s
 .find .cover{font-size:11px}.find .meta{min-width:0;flex:1}.find b{display:block;font-size:17px;line-height:1.25}.find p{margin:5px 0 0;font-size:15px}.find .acts{margin-top:12px}
 .sub{color:var(--soft);font-size:14px}
 #net h2,.topics h2{font-size:23px;margin:30px 0 0}#net h2+.hint,.topics h2+.hint{margin-top:4px}
-.topics h3{font-size:19px;margin:24px 0 0}.cloud{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.cloud .ghost{border-color:var(--line);background:var(--tint)}
+.topics h3{font-size:19px;margin:24px 0 0}.field{width:100%;min-height:48px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:16px;margin:4px 0 14px}.linkrow{display:flex;gap:10px;margin:12px 0 4px}.linkrow .field{margin:0;min-width:0;flex:1}#dc h3{font-size:21px;line-height:1.2;margin:22px 0 4px}#dc .about h3{margin:0 0 6px}#dc .chips button{flex:none}#dc .hint+.acts{margin-top:12px}#dc .pick+.hint{margin-top:16px}.picks{margin:14px 0;border-top:1px solid var(--line)}.pick{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line);min-height:44px;cursor:pointer}.pick input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--accent)}.pick span{min-width:0;overflow-wrap:anywhere}#dc>div>.hint+.main,#dc h3+.hint+.main{margin-top:10px}#dc .bar{background:var(--line);color:var(--accent)}
+.cloud{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.cloud .ghost{border-color:var(--line);background:var(--tint)}
 #wsel{border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 10px;margin-left:8px;background:var(--bg)}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:2;display:flex;justify-content:center;background:var(--panel);border-top:1px solid var(--line);padding:6px 0 calc(6px + var(--end))}
 nav.tabs button{width:50%;max-width:220px;color:var(--soft);font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -147,11 +148,11 @@ blockquote.q{margin:0;padding:16px 0 8px;border-bottom:1px solid var(--line);whi
 </head>
 <body>
 <main id="library" class="screen">
-  <div class="head"><h1>Library</h1><button class="round" id="add" aria-label="Add a book from this phone"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+  <div class="head"><h1>Library</h1><button class="round" id="add" aria-label="Add a file, blog or web page"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
   <p class="hint" id="status" role="status">Preparing for offline use…</p>
   <button id="now" hidden></button>
   <div id="week" hidden><div><strong id="mins"></strong><span class="hint">read this week</span></div><div id="days" aria-hidden="true"></div></div>
-  <div id="empty" hidden><div id="fan"></div><h2>Pack a book for the flight</h2><p>Choose from over 500,000 free books, or add your own EPUB or TXT.</p><div class="acts"><button class="main" id="toD">Browse books</button><button class="ghost" id="add2">Add a file</button></div></div>
+  <div id="empty" hidden><div id="fan"></div><h2>Pack a book for the flight</h2><p>Choose from over 500,000 free books, or add your own EPUB or TXT.</p><div class="acts"><button class="main" id="toD">Browse books</button><button class="ghost" id="add2">Add a file or blog</button></div></div>
   <ul id="books" class="grid"></ul>
   <input id="file" type="file" accept=".epub,.txt,application/epub+zip,text/plain" multiple hidden>
 </main>
@@ -394,7 +395,7 @@ function manage(s){
     y.onclick=async()=>{await db(['books','state','files'],'readwrite',t=>{for(const n of ['books','state','files'])t.objectStore(n).delete(s.id)});$('dlg').close();showLibrary()};sheet('Remove “'+T(s.title)+'”?',p,y)};
   if(s.author){const m=el('button','Find more by '+T(s.author),'item');m.onclick=async()=>{$('dlg').close();await tab('D');$('q').value=s.author;search();if(!window.claude)online()};nodes.push(m)}
   if(s.ext&&!window.claude)nodes.push(save);sheet(T(s.title),...nodes,x)}
-$('add').onclick=$('add2').onclick=()=>$('file').click();$('toD').onclick=()=>tab('D');
+$('add').onclick=$('add2').onclick=()=>addSheet();$('toD').onclick=()=>tab('D');
 $('file').onchange=async e=>{
   const files=[...e.target.files];e.target.value='';let done=0;$('add').disabled=true;if(files.length)toast('Adding…');
   for(const f of files){try{
@@ -579,7 +580,7 @@ function search(){const q=$('q').value.trim();$('suggest').hidden=!!q;$('results
   const hits=catalog.map(b=>{const t=norm(b.title+' '+(b.en||'')),a=norm([b.author,b.translator,b.by].join(' ')),o=norm([b.genres,b.subjects,b.summary,b.about].join(' '));let n=0;
     for(const w of ts){const s=t.includes(w)?4:a.includes(w)?3:o.includes(w)?1:0;if(!s)return null;n+=s}return {b,n}}).filter(Boolean).sort((x,y)=>y.n-x.n).slice(0,20);
   $('hits').replaceChildren(...hits.map(h=>row(h.b)));if(!hits.length)$('hits').append(el('li',window.claude?'Nothing found.':'Nothing in the built-in list. Try searching online.'));
-  $('net').hidden=!!window.claude;if(q!==asked){$('web').replaceChildren();asked='';$('online').textContent='Search online';clearTimeout(typing);if(!window.claude&&q.length>(/[\u4e00-\u9fff]/.test(q)?1:2))typing=setTimeout(online,1000)}}
+  $('net').hidden=!!window.claude;if(q!==asked){$('web').replaceChildren();asked='';$('online').textContent='Search online';clearTimeout(typing);if(!window.claude&&!/^https?:/i.test(q)&&q.length>(/[\u4e00-\u9fff]/.test(q)?1:2))typing=setTimeout(online,1000)}}
 $('q').oninput=()=>catalog&&search();
 
 /* ---------- Standard Ebooks publishes every book's source on GitHub ---------- */
@@ -743,6 +744,118 @@ Object.assign(SOURCES,{
   Wikipedia:{note:'Long articles, laid out as short books',search:articleSearch('wikipedia','wp'),get:getArticle},
   'Global Voices':{note:'Stories from local reporters around the world',browse:true,get:getVoices}});
 
+/* ---------- save blogs and web pages as clean books ----------
+   Pages are read directly where the site allows it. Otherwise, with permission, through Jina Reader (r.jina.ai).
+   Only public pages: no cookies or logins are ever sent. */
+const hostOf=u=>new URL(u).hostname.replace(/^www\./,''),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let viaReader=false,lastRead=0;
+class NeedReader extends Error{}
+async function webGet(url,wait=()=>{}){
+  if(location.protocol==='http:'||/^https:/.test(url))try{const r=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout?.(12000)});if(r.ok){viaReader=false;const buf=await r.arrayBuffer(),cs=/charset=["']?([\w-]+)/i.exec((r.headers.get('content-type')||'')+new TextDecoder('latin1').decode(buf.slice(0,2000)))?.[1];try{return new TextDecoder(cs||'utf-8').decode(buf)}catch{return decodeText(buf)}}}catch{}
+  if(!navigator.onLine)throw Error('You are offline.');if(!prefs.reader)throw new NeedReader();viaReader=true;
+  /* Free use is limited to about 20 pages a minute */
+  for(let i=0;i<4;i++){const gap=lastRead+3100-Date.now();if(gap>0)await sleep(gap);lastRead=Date.now();let r;
+    try{r=await fetch('https://r.jina.ai/'+url,{headers:{'x-return-format':'html'},signal:AbortSignal.timeout?.(60000)})}catch{if(i<1)continue;throw Error('That page did not respond.')}
+    if(r.status===429){wait('Pausing, the reader is busy…');await sleep(15000);continue}
+    if(!r.ok)throw Error(r.status===451||r.status===403?'That site does not allow its pages to be read this way.':'That page could not be read.');
+    return r.text()}
+  throw Error('The reader is busy. Try again in a few minutes.')}
+const parseWeb=t=>new DOMParser().parseFromString(t,'text/html');
+const textLen=n=>n.textContent.replace(/\s+/g,'').length,linkLen=n=>[...n.querySelectorAll('a')].reduce((a,x)=>a+textLen(x),0);
+const AD=/(^|[\s_-])(ads?|adv|advert\w*|adsense|adsbygoogle|banners?|sponsor\w*|promo\w*|pop-?up|modal|overlay|shar(e|ing)|social|related\w*|recommend\w*|comments?|respond|sidebar|widgets?|breadcrumbs?|paginat\w*|pager|subscribe|newsletter|cookies?|menu|nav(bar)?|footer|toolbar|copyright|gg|guanggao|tuijian|xiangguan|float\w*|qrcode)(?=[\s_\d-]|$)/i;
+function stripAds(doc,host){
+  doc.querySelectorAll('script,style,noscript,iframe,form,nav,footer,aside,template,ins,object,embed,button,select,[hidden],[aria-hidden="true"],[role=navigation],[role=banner],[role=complementary],[role=dialog]').forEach(n=>n.remove());
+  doc.querySelectorAll('[style]').forEach(n=>{if(/display\s*:\s*none|visibility\s*:\s*hidden|position\s*:\s*fixed/i.test(n.getAttribute('style')))n.remove()});
+  const all=textLen(doc.body)||1;doc.querySelectorAll('body *').forEach(n=>{if(!n.isConnected||/^(MAIN|ARTICLE|H1)$/.test(n.tagName))return;if(AD.test((n.getAttribute('class')||'')+' '+(n.id||''))&&textLen(n)<all*.4)n.remove()})}
+/* Finds the part of a page that holds the writing: lots of text, few links. */
+function readArticle(html,url){
+  const doc=parseWeb(html),host=hostOf(url),meta=k=>doc.querySelector('meta[property="'+k+'"],meta[name="'+k+'"]')?.content?.trim();
+  const date=(meta('article:published_time')||doc.querySelector('time[datetime]')?.getAttribute('datetime')||'').slice(0,10),next=[...doc.querySelectorAll('a[href]')].find(a=>/^(下一?[页頁]|next page)\s*[»›>]*$/i.test(a.textContent.trim()));
+  const whole=doc.title.trim(),og=meta('og:title');stripAds(doc,host);
+  const h1s=[...doc.querySelectorAll('h1,h2.entry-title,h2.post-title')].map(h=>h.textContent.trim().replace(/\s+/g,' ')).filter(t=>t.length>1&&t.length<160),title=(h1s.find(t=>whole.includes(t))||og||whole.split(/\s[-–—|_]\s|[_|]/)[0]||h1s[0]||host).trim();
+  const score=new Map(),add=(n,x)=>{if(n&&n!==doc.documentElement)score.set(n,(score.get(n)||0)+x)};
+  doc.body.querySelectorAll('*').forEach(n=>{if(/^(A|H[1-6]|TIME|LABEL)$/.test(n.tagName))return;let own=0;for(const c of n.childNodes)if(c.nodeType===3)own+=c.data.replace(/\s+/g,'').length;if(own<20)return;
+    const inline=/^(SPAN|FONT|B|I|EM|STRONG)$/.test(n.tagName),box=inline?n.parentElement:n;add(/^(P|LI|PRE|BLOCKQUOTE|DD)$/.test(box.tagName)?box.parentElement:box,own);add(/^(P|LI|PRE|BLOCKQUOTE|DD)$/.test(box.tagName)?box.parentElement?.parentElement:box.parentElement,own*.5)});
+  let best=doc.body,top=0;for(const [n,x] of score){const s=x*(1-Math.min(1,linkLen(n)/(textLen(n)||1)))*(n.matches('article,main,[itemprop=articleBody],[class*=content],[class*=article],[class*=entry],[id*=content]')?1.25:1);if(s>top){top=s;best=n}}
+  /* A paragraph or list whose words are nearly all links is an advert or a menu, not writing. */
+  best.querySelectorAll('p,div,ul,ol,table,section,center,dl').forEach(n=>{if(!n.isConnected)return;const t=textLen(n),l=linkLen(n);if(!t&&!n.querySelector('br')){n.remove();return}
+    const out=[...n.querySelectorAll('a[href]')].some(a=>{try{return hostOf(new URL(a.getAttribute('href'),url).href)!==host}catch{return true}});if(t<600&&l/t>(out?.5:.75)&&!(n.tagName==='P'&&t>200))n.remove()});
+  const box=document.implementation.createHTMLDocument('').createElement('div');clean(best,box,{path:'',index:new Map(),imgs:new Set()});box.querySelectorAll('img').forEach(i=>i.remove());box.querySelectorAll('[id]').forEach(i=>i.removeAttribute('id'));
+  const h=box.querySelector('h1,h2');if(h&&h.textContent.trim().replace(/\s+/g,' ')===title)h.remove();
+  const tidy=document.implementation.createHTMLDocument('').createElement('div');tidy.innerHTML='<p>'+box.innerHTML.replace(/(\s*<br>\s*){2,}/g,'</p><p>')+'</p>';tidy.querySelectorAll('p,div,span').forEach(n=>{if(!n.textContent.trim())n.remove()});
+  let more=null;if(next)try{more=new URL(next.getAttribute('href'),url).href;if(hostOf(more)!==host||more===url||!more.startsWith(url.replace(/(_\d+)?\.\w+$|\/$|\?.*$/,'')))more=null}catch{more=null}
+  return {title,date,html:tidy.innerHTML,len:textLen(tidy),next:more}}
+/* Lists the posts a blog page links to: links of the same shape, with the most words in them. */
+function readIndex(text,url){
+  const host=hostOf(url),seen=new Set([url.split('#')[0]]);
+  if(/^\s*(<\?xml[^>]*>\s*)?(<!--.*?-->\s*)?<(rss|feed|rdf)/i.test(text)){const d=xml(text);return {name:tags(d,'title')[0]?.textContent.trim()||host,next:null,posts:[...tags(d,'item'),...tags(d,'entry')].map(n=>({title:tags(n,'title')[0]?.textContent.trim(),url:tags(n,'link').map(l=>l.getAttribute('href')||l.textContent.trim())[0]})).filter(p=>p.title&&/^https?:/.test(p.url||''))}}
+  const doc=parseWeb(text),groups=new Map();let next=null;
+  for(const a of doc.querySelectorAll('a[href]')){let u;try{u=new URL(a.getAttribute('href'),url)}catch{continue}if(!/^https?:$/.test(u.protocol))continue;u.hash='';const t=(a.textContent.trim()||a.title||'').replace(/\s+/g,' ');
+    if(hostOf(u.href)!==host)continue;if(!next&&(a.rel==='next'||/^(下一?[页頁]|next( page)?|older( posts| entries)?|更早的?文章|较旧的?博文)\s*[»›>→]*$/i.test(t))&&u.href!==url)next=u.href;
+    const w=(t.match(/[\u3040-\u9fff]/g)||[]).length*3+t.replace(/[\u3040-\u9fff]/g,'').length;
+    if(seen.has(u.href)||w<10||u.pathname==='/'&&!u.search||/\.(jpe?g|png|gif|webp|pdf|zip|css|js|apk|mp[34])$/i.test(u.pathname)||/\/(tags?|categor(y|ies)|author|archives?|login|register|signup|about|contact|privacy|terms|feed|search|cart|page\/\d+)(\/|\.|$)/i.test(u.pathname)||a.closest('nav,footer'))continue;
+    seen.add(u.href);const s=u.pathname.split('/').filter(Boolean),key=s.map((x,i)=>i===s.length-1?'*':/\d/.test(x)?'#':x).join('/')+'?'+[...u.searchParams.keys()];if(!groups.has(key))groups.set(key,[]);groups.get(key).push({title:t.slice(0,140),url:u.href,w})}
+  const list=[...groups.values()].sort((x,y)=>y.reduce((n,p)=>n+Math.min(60,p.w),0)-x.reduce((n,p)=>n+Math.min(60,p.w),0));
+  const feed=doc.querySelector('link[type*="rss"],link[type*="atom"]')?.getAttribute('href');return {name:(doc.querySelector('meta[property="og:site_name"]')?.content||doc.title||host).trim().slice(0,80),next,feed:feed&&new URL(feed,url).href,posts:list[0]?.length>2?list[0]:list.flat()}}
+/* WordPress blogs publish their posts openly as data, which comes without adverts. */
+async function findWordPress(url){const u=new URL(url),first=u.pathname.split('/').filter(Boolean)[0];for(const base of [u.origin,...(first&&!/\./.test(first)?[u.origin+'/'+first]:[])])try{const r=await fetch(base+'/wp-json/wp/v2/posts?per_page=1&_fields=id',{signal:AbortSignal.timeout?.(7000)});if(r.ok&&Array.isArray(await r.json()))return base+'/wp-json/wp/v2/'}catch{}return null}
+const wpText=h=>parseWeb(h||'').body.textContent.trim();
+const chapter=(title,date,html,url,len)=>({label:title,len,html:'<h2>'+esc(title)+'</h2>'+(date?'<p>'+esc(date)+'</p>':'')+html+'<hr><p>Saved from '+esc(url)+'</p>'});
+async function wpPosts(api,ids){const r=await fetch(api+'posts?per_page=20&include='+ids.join(',')+'&_fields=id,title,date,link,content');if(!r.ok)throw Error('That page could not be read.');
+  const by=new Map((await r.json()).map(p=>[p.id,p]));return ids.map(i=>by.get(i)).filter(Boolean).map(p=>{const t=wpText(p.title.rendered),a=readArticle('<title>'+esc(t)+'</title><article class="content">'+p.content.rendered+'</article>',p.link);return a.len>40&&chapter(t,p.date.slice(0,10),a.html,p.link,a.len)}).filter(Boolean)}
+async function wholeArticle(url,say){let a=readArticle(await webGet(url,say),url);const first=a,done=new Set([url]);for(let i=0;i<15&&a.next&&!done.has(a.next);i++){done.add(a.next);const u=a.next;a=readArticle(await webGet(u,say),u);first.html+=a.html;first.len+=a.len}return first}
+
+function webSheet(start=''){
+  const box=el('div'),form=el('form'),url=el('input'),go=el('button','Open','main'),out=el('div');let run=0;
+  form.noValidate=true;url.type='url';url.placeholder='https://example.com/blog';url.value=start;url.setAttribute('aria-label','Blog or page address');url.autocapitalize='off';url.autocomplete='off';url.className='field';form.className='linkrow';form.append(url,go);
+  let recent=[];try{recent=JSON.parse(localStorage.getItem('carry-on-blogs')||'[]')}catch{}
+  const again=el('div',null,'chips');for(const r of recent){const b=el('button',hostOf(r));b.type='button';b.onclick=()=>{url.value=r;open()};again.append(b)}
+  box.append(el('p','Paste a blog, a list of posts or a single page. You get the writing without adverts, menus or pop-ups.','hint'),form,...(recent.length?[again]:[]),out);
+  const fail=(e,retry)=>{if(e instanceof NeedReader){const ok=el('button','Allow and continue','main');ok.onclick=()=>{prefs.reader=true;applyPrefs();retry()};
+      out.replaceChildren(el('h3','This site needs a helper'),el('p','Most sites stop apps from reading their pages directly. Carry-On can use Jina Reader, a free outside service, to fetch them. It sees the addresses of pages you save, but not your library. Avoid private or login-only links.'),ok)}
+    else out.replaceChildren(el('p',/^(You|That|The) /.test(e.message)?e.message:'That page could not be read.'))};
+  async function open(){
+    let u=url.value.trim();if(!u)return;if(!/^https?:\/\//i.test(u))u='https://'+u;try{u=new URL(u).href}catch{out.replaceChildren(el('p','That does not look like a web address.'));return}
+    const me=++run,say=m=>{if(me===run)out.replaceChildren(el('p',m,'hint'))};go.disabled=true;say('Opening…');
+    try{
+      const api=await findWordPress(u);let page=null,index,loadMore;
+      if(api){let n=0,total=0;const slug=decodeURIComponent(new URL(u).pathname.split('/').filter(Boolean).pop()||'');
+        if(slug&&!api.startsWith(u.replace(/\/$/,''))){const r=await fetch(api+'posts?slug='+encodeURIComponent(slug)+'&_fields=id,title').then(r=>r.json()).catch(()=>[]);if(r[0]){const c=(await wpPosts(api,[r[0].id]))[0];if(c)page={title:c.label,len:c.len,chapter:c}}}
+        loadMore=async()=>{const r=await fetch(api+'posts?per_page=50&page='+(++n)+'&_fields=id,title,link');if(!r.ok)throw Error('That page could not be read.');total=+r.headers.get('x-wp-total')||0;const j=await r.json();return {posts:j.map(p=>({title:wpText(p.title.rendered),url:p.link,wp:p.id})),more:j.length===50,total}};
+        index={name:hostOf(u),...(await loadMore())}}
+      else{const text=await webGet(u,say);index=readIndex(text,u);if(!/^\s*<(\?xml|rss|feed)/i.test(text)){const a=readArticle(text,u);if(a.len>300)page={...a,url:u}}
+        if(index.posts.length<3&&index.feed)try{const f=readIndex(await webGet(index.feed,say),u);if(f.posts.length>index.posts.length)index={...f,name:index.name}}catch{}
+        let at=index.next;const first=new Set([u]);index.more=!!at;loadMore=async()=>{first.add(at);const i=readIndex(await webGet(at),at);at=i.next&&!first.has(i.next)?i.next:null;return {posts:i.posts,more:!!at}}}
+      if(me!==run)return;recent=[u,...recent.filter(x=>x!==u)].slice(0,6);try{localStorage.setItem('carry-on-blogs',JSON.stringify(recent))}catch{}
+      draw(u,page,index,loadMore,api)}
+    catch(e){if(me===run)fail(e,open)}finally{go.disabled=false}}
+  function draw(u,page,index,loadMore,api){
+    const nodes=[];
+    if(page){const s=el('button','Save this page','main');s.onclick=async()=>{s.disabled=true;s.textContent='Saving…';try{const a=page.chapter?null:page.next?await wholeArticle(u,()=>{}):page,c=page.chapter||chapter(a.title,a.date,a.html,u,a.len);const id=await keep({id:'web:'+u+':'+Date.now(),title:page.title,author:hostOf(u)},asBook([c]),u);$('dlg').close();await openBook(id)}catch(e){fail(e,()=>draw(u,page,index,loadMore,api))}};
+      nodes.push(el('h3',page.title),el('p',(isZh(page.title)?page.len.toLocaleString('en')+' 字':longTime(Math.round(page.len/1100)))+' on this page','hint'),s)}
+    const posts=index.posts.filter(p=>p.url!==u);
+    if(posts.length){const list=el('div',null,'picks'),name=el('input'),save=el('button','','main'),all=el('button','Select all','ghost'),more=el('button','Load more posts','ghost'),order=el('label',null,'pick'),old=el('input'),boxes=[];
+      name.className='field';name.value=index.name;name.setAttribute('aria-label','Book title');old.type='checkbox';order.append(old,el('span','Oldest first (reverse the order)'));
+      const count=()=>{const n=boxes.filter(b=>b.c.checked).length;save.textContent=n?'Save '+n+(n===1?' post':' posts')+' as a book':'Choose posts to save';save.disabled=!n||n>200;if(n>200)save.textContent='Choose 200 or fewer';all.textContent=n===boxes.length?'Clear all':'Select all'};
+      const show=ps=>{for(const p of ps){if(boxes.some(b=>b.p.url===p.url))continue;const l=el('label',null,'pick'),c=el('input');c.type='checkbox';c.onchange=count;l.append(c,el('span',p.title));boxes.push({c,p});list.append(l)}count()};
+      all.onclick=()=>{const on=boxes.some(b=>!b.c.checked);boxes.forEach(b=>b.c.checked=on);count()};more.hidden=!index.more;
+      more.onclick=async()=>{more.disabled=true;more.textContent='Loading…';try{const r=await loadMore();show(r.posts);more.hidden=!r.more}catch(e){toast(e.message||'Could not load more.')}more.disabled=false;more.textContent='Load more posts'};
+      save.onclick=()=>{const chosen=boxes.filter(b=>b.c.checked).map(b=>b.p);if(old.checked)chosen.reverse();collect(u,name.value.trim()||index.name,chosen,api,()=>draw(u,page,index,loadMore,api))};
+      const acts=el('div',null,'acts');acts.append(all,more);nodes.push(el('h3','Posts on this site'),el('p',(index.total?index.total.toLocaleString('en')+' in all. ':'')+'Choose some to make one book.','hint'),acts,list,order,el('p','Book title','hint'),name,save);show(posts)}
+    if(!nodes.length)nodes.push(el('p','No readable text or posts were found there. The page may need a login, or build itself with scripts.'));out.replaceChildren(...nodes)}
+  async function collect(u,title,posts,api,back){
+    const me=++run,p=el('p','','hint'),bar=el('div',null,'bar'),i=el('i'),stop=el('button','Stop and keep what’s done','ghost');let halt=false,lock;bar.append(i);stop.style.marginTop='18px';stop.onclick=()=>{halt=true;stop.disabled=true};p.setAttribute('role','status');
+    out.replaceChildren(el('h3','Saving “'+title+'”'),p,bar,stop,el('p','Keep this screen open until it finishes.','hint'));try{lock=await navigator.wakeLock?.request('screen')}catch{}
+    const ch=[];let skipped=0;const tell=n=>{i.style.width=n/posts.length*100+'%';const left=viaReader?Math.round((posts.length-n)*4/60):0;p.textContent=n+' of '+posts.length+(left?' · about '+left+' min left':'')};
+    try{if(api){for(let n=0;n<posts.length&&!halt;n+=20){tell(n);const part=posts.slice(n,n+20);try{const c=await wpPosts(api,part.map(x=>x.wp));ch.push(...c);skipped+=part.length-c.length}catch{skipped+=part.length}}}
+      else for(let n=0;n<posts.length&&!halt;n++){tell(n);try{const a=await wholeArticle(posts[n].url,m=>p.textContent=m);if(a.len<40)skipped++;else ch.push(chapter(posts[n].title.length>a.title.length&&posts[n].title.includes(a.title)?posts[n].title:a.title,a.date,a.html,posts[n].url,a.len))}catch(e){if(e instanceof NeedReader)throw e;skipped++;if(skipped>5&&!ch.length)throw e}}
+      if(!ch.length)throw Error('That site’s posts could not be read.');
+      const id=await keep({id:'web:'+u+':'+Date.now(),title,author:hostOf(u)},asBook(ch),u);await refresh();const read=el('button','Read now','main');read.onclick=()=>openBook(id);
+      out.replaceChildren(el('h3','Saved'),el('p',ch.length+(ch.length===1?' post':' posts')+' in “'+title+'”, ready offline.'+(skipped?' '+skipped+' could not be read.':'')),read);if(!$('library').hidden)showLibrary()}
+    catch(e){fail(e,()=>collect(u,title,posts,api,back))}finally{lock?.release?.().catch(()=>{})}}
+  form.onsubmit=e=>{e.preventDefault();url.blur();open()};sheet('Save from the web',box);if(start)open()}
+function addSheet(){const f=el('button','EPUB or TXT file from this phone','item'),w=el('button','Blog or web page','item');f.onclick=()=>{$('dlg').close();$('file').click()};w.onclick=()=>webSheet();sheet('Add to your library',f,...(window.claude?[]:[w]))}
+
 /* A pasted link to a book page on one of these sites goes straight to that book. */
 function fromLink(q){let m;
   if(m=/archive\.org\/details\/([\w.-]+)/.exec(q))return ['Internet Archive',{id:'ia:'+m[1],item:m[1],title:m[1],author:'',remote:true}];
@@ -760,14 +873,14 @@ async function pages(box,note,get,load){
   more.onclick=()=>{more.textContent='Show more';run()};await run();return shown}
 let asked='',typing;
 async function online(){
-  const q=$('q').value.trim();clearTimeout(typing);if(!q||!catalog)return;const b=$('online'),box=el('div');asked=q;$('web').replaceChildren(box);b.textContent='Searching…';
+  const q=$('q').value.trim();clearTimeout(typing);if(!q||!catalog)return;if(/^https?:\/\/\S+$/i.test(q)&&!fromLink(q)&&!/gutenberg\.org\/(ebooks|files|cache)/.test(q))return webSheet(q);const b=$('online'),box=el('div');asked=q;$('web').replaceChildren(box);b.textContent='Searching…';
   const link=fromLink(q),gid=/gutenberg\.org\/(?:ebooks|files|cache\/epub)\/(\d+)/.exec(q),zh=/[\u4e00-\u9fff]/.test(q);
   let names=link?[link[0]]:gid?['Project Gutenberg']:Object.keys(SOURCES).filter(n=>!SOURCES[n].browse&&(only==='All sources'||n===only));
   if(zh&&names.length>1)names=['Weird fiction','Wikisource','Project Gutenberg','Wikivoyage','Wikipedia','Internet Archive'];else if(names.length>1)names=['Weird fiction','Project Gutenberg','Standard Ebooks','Wikivoyage','Wikipedia','Internet Archive'];
   const spots=names.map(n=>{const d=el('div');d.append(el('h2',n));box.append(d);return d});
   await Promise.all(names.map((n,i)=>pages(spots[i],SOURCES[n].note+'.',SOURCES[n].get,page=>link?{items:[link[1]]}:gid?iaList('collection:gutenberg AND identifier:*'+gid[1].padStart(5,'0')+'gut','pg'):SOURCES[n].search(q,page))));
   if(asked===q)b.textContent='Search online'}
-$('online').onclick=()=>{$('q').blur();online()};$('q').onkeydown=e=>{if(e.key==='Enter'){e.target.blur();online()}};
+$('online').onclick=()=>{$('q').blur();online()};$('q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur();online()}};
 
 /* ---------- browse whole collections by topic ---------- */
 const ZHG='collection:gutenberg AND language:(chi OR zh OR zho OR chinese)',gut=q=>['Project Gutenberg',p=>iaList('collection:gutenberg AND '+q,'pg',p)],subj=s=>gut('subject:"'+s+'"');
