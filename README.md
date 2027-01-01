@@ -2,8 +2,9 @@
 
 A personal ebook reader for the iPhone Home Screen that works offline.
 
-- **Discover:** suggests books by mood, reading time and what you have read, quoted or dismissed. This is worked out on the phone; nothing is sent anywhere.
-- **Get:** 127 free classics are stored in this repository, so they always work.
+- **Discover:** 215 free books, in English and Chinese, suggested by mood, reading time and what you have read, quoted or dismissed. This is worked out on the phone; nothing is sent anywhere.
+- **中文:** 88 Chinese books: classics, modern writers, poetry, and world classics in Chinese translation (林紓, 魯迅, 朱生豪, 嚴復 and others). Every Chinese book can be read in 简体 or 繁體.
+- **Get:** 168 books are stored in this repository, so they always work. The other 47 are fetched from Chinese Wikisource.
 - **Search online:** searches four free sources at once, and downloads to the phone. You can also paste a Gutenberg, Internet Archive or Wikisource link.
 
   | Source | What it has | How the app reads it |
@@ -14,7 +15,7 @@ A personal ebook reader for the iPhone Home Screen that works offline.
   | Wikisource | Free texts in many languages | Its public API |
 
 - **Library:** also opens your own EPUB and TXT files. Copy-protected store books will not open.
-- **Reader:** remembers your place, saves quotes, and has adjustable text and themes.
+- **Reader:** tap the edges to turn pages and the middle for controls. Remembers your place, saves quotes, shows time left, and has four themes.
 
 ## Put it online
 
@@ -26,8 +27,10 @@ A personal ebook reader for the iPhone Home Screen that works offline.
 
 - `index.html` is the whole app. `sw.js` keeps it available offline; raise the number in `CACHE` when changing it.
 - To add a source, add an entry to `SOURCES` in `index.html`. The site must allow downloads from other websites (CORS) and offer books that are free to share.
-- `catalog.json`, `books/` and `covers/` are made by `tools/build_books.py`.
+- `catalog.json`, `books/` and `covers/` are made by `tools/build_books.py` (English), then `tools/build_chinese.py` (Chinese).
+- `simplified.json` is the Traditional to Simplified table, from [OpenCC](https://github.com/BYVoid/OpenCC) (Apache 2.0).
+- `young-serif.woff` is the Young Serif font (see `font-licence.txt`).
 
 ## Books
 
-The built-in editions are from [Standard Ebooks](https://standardebooks.org), which dedicates its work to the public domain (CC0). The texts are believed to be public domain in the United States; check the rules where you live.
+Chinese texts are from [Project Gutenberg](https://www.gutenberg.org), [chinese-poetry](https://github.com/chinese-poetry/chinese-poetry) (MIT) and [Chinese Wikisource](https://zh.wikisource.org). The English built-in editions are from [Standard Ebooks](https://standardebooks.org), which dedicates its work to the public domain (CC0). The texts are believed to be public domain in the United States; check the rules where you live.

@@ -2787,5 +2787,1785 @@
 "words": 154885,
 "ease": 54.66,
 "size": 506228
+},
+{
+"id": "zh-23950",
+"lang": "zh",
+"section": "classic",
+"title": "三國演義",
+"en": "Romance of the Three Kingdoms",
+"author": "羅貫中",
+"translator": "",
+"genres": [
+"Adventure",
+"History"
+],
+"subjects": [],
+"summary": "桃園結義到三分歸晉，權謀與忠義的百年大戲。",
+"about": "",
+"words": 482582,
+"ease": 50,
+"size": 938366
+},
+{
+"id": "zh-23962",
+"lang": "zh",
+"section": "classic",
+"title": "西遊記",
+"en": "Journey to the West",
+"author": "吳承恩",
+"translator": "",
+"genres": [
+"Adventure",
+"Fantasy",
+"Comedy"
+],
+"subjects": [],
+"summary": "孫悟空護送唐僧西天取經，一路降妖伏魔。",
+"about": "",
+"words": 586968,
+"ease": 50,
+"size": 1093221
+},
+{
+"id": "zh-23863",
+"lang": "zh",
+"section": "classic",
+"title": "水滸傳（七十回本）",
+"en": "Water Margin",
+"author": "施耐庵",
+"translator": "",
+"genres": [
+"Adventure",
+"History"
+],
+"subjects": [],
+"summary": "一百零八位好漢，被逼上梁山。",
+"about": "",
+"words": 435947,
+"ease": 50,
+"size": 754408
+},
+{
+"id": "zh-24264",
+"lang": "zh",
+"section": "classic",
+"title": "紅樓夢",
+"en": "Dream of the Red Chamber",
+"author": "曹雪芹",
+"translator": "",
+"genres": [
+"Romance",
+"Family"
+],
+"subjects": [],
+"summary": "賈府由盛而衰，寶玉與黛玉的情緣成空。",
+"about": "",
+"words": 722038,
+"ease": 50,
+"size": 1257342
+},
+{
+"id": "zh-23910",
+"lang": "zh",
+"section": "classic",
+"title": "封神演義",
+"en": "Investiture of the Gods",
+"author": "許仲琳",
+"translator": "",
+"genres": [
+"Adventure",
+"Fantasy"
+],
+"subjects": [],
+"summary": "武王伐紂，闡截二教鬥法，姜子牙封神。",
+"about": "",
+"words": 484030,
+"ease": 50,
+"size": 900388
+},
+{
+"id": "zh-23818",
+"lang": "zh",
+"section": "classic",
+"title": "鏡花緣",
+"en": "Flowers in the Mirror",
+"author": "李汝珍",
+"translator": "",
+"genres": [
+"Fantasy",
+"Satire",
+"Travel"
+],
+"subjects": [],
+"summary": "唐敖出海，遊歷君子國、女兒國等奇境。",
+"about": "",
+"words": 335675,
+"ease": 50,
+"size": 645696
+},
+{
+"id": "zh-23850",
+"lang": "zh",
+"section": "classic",
+"title": "老殘遊記",
+"en": "The Travels of Lao Can",
+"author": "劉鶚",
+"translator": "",
+"genres": [
+"Travel",
+"Satire",
+"Mystery"
+],
+"subjects": [],
+"summary": "江湖郎中老殘行走山東，看盡官場與民間。",
+"about": "",
+"words": 91146,
+"ease": 50,
+"size": 168406
+},
+{
+"id": "zh-25192",
+"lang": "zh",
+"section": "classic",
+"title": "浮生六記",
+"en": "Six Records of a Floating Life",
+"author": "沈復",
+"translator": "",
+"genres": [
+"Memoir",
+"Romance"
+],
+"subjects": [],
+"summary": "與芸娘布衣菜飯的一生，清淡而深情。",
+"about": "",
+"words": 29693,
+"ease": 50,
+"size": 61050
+},
+{
+"id": "zh-23864",
+"lang": "zh",
+"section": "classic",
+"title": "孫子兵法",
+"en": "The Art of War",
+"author": "孫武",
+"translator": "",
+"genres": [
+"Philosophy",
+"Nonfiction"
+],
+"subjects": [],
+"summary": "兵者，國之大事。兩千五百年的戰略經典。",
+"about": "",
+"words": 6048,
+"ease": 50,
+"size": 16305
+},
+{
+"id": "zh-23839",
+"lang": "zh",
+"section": "classic",
+"title": "論語",
+"en": "The Analects of Confucius",
+"author": "孔子弟子",
+"translator": "",
+"genres": [
+"Philosophy"
+],
+"subjects": [],
+"summary": "孔子與弟子的言行，儒家思想的根本。",
+"about": "",
+"words": 15909,
+"ease": 50,
+"size": 38887
+},
+{
+"id": "zh-23873",
+"lang": "zh",
+"section": "classic",
+"title": "詩經",
+"en": "The Book of Songs",
+"author": "佚名",
+"translator": "",
+"genres": [
+"Poetry"
+],
+"subjects": [],
+"summary": "三百零五篇，中國詩歌的源頭。",
+"about": "",
+"words": 30460,
+"ease": 50,
+"size": 66793
+},
+{
+"id": "zh-25288",
+"lang": "zh",
+"section": "classic",
+"title": "山海經",
+"en": "Classic of Mountains and Seas",
+"author": "佚名",
+"translator": "",
+"genres": [
+"Fantasy",
+"Travel"
+],
+"subjects": [],
+"summary": "奇山異海、神怪珍禽，上古的想像地圖。",
+"about": "",
+"words": 31847,
+"ease": 50,
+"size": 51383
+},
+{
+"id": "zh-25362",
+"lang": "zh",
+"section": "classic",
+"title": "搜神記",
+"en": "In Search of the Supernatural",
+"author": "干寶",
+"translator": "",
+"genres": [
+"Horror",
+"Fantasy",
+"Shorts"
+],
+"subjects": [],
+"summary": "晉人筆下的神仙鬼怪，志怪小說之祖。",
+"about": "",
+"words": 57762,
+"ease": 50,
+"size": 124031
+},
+{
+"id": "zh-24047",
+"lang": "zh",
+"section": "classic",
+"title": "世說新語",
+"en": "A New Account of the Tales of the World",
+"author": "劉義慶",
+"translator": "",
+"genres": [
+"History",
+"Comedy",
+"Shorts"
+],
+"subjects": [],
+"summary": "魏晉名士的機鋒與風流，三言兩語見性情。",
+"about": "",
+"words": 61160,
+"ease": 50,
+"size": 142784
+},
+{
+"id": "zh-23817",
+"lang": "zh",
+"section": "classic",
+"title": "閱微草堂筆記",
+"en": "Notes of the Thatched Abode",
+"author": "紀昀",
+"translator": "",
+"genres": [
+"Horror",
+"Shorts"
+],
+"subjects": [],
+"summary": "紀曉嵐晚年所記的狐鬼故事與人情事理。",
+"about": "",
+"words": 307463,
+"ease": 50,
+"size": 607581
+},
+{
+"id": "zh-25225",
+"lang": "zh",
+"section": "classic",
+"title": "古文觀止",
+"en": "The Finest of Ancient Prose",
+"author": "吳楚材、吳調侯",
+"translator": "",
+"genres": [
+"Essays",
+"History"
+],
+"subjects": [],
+"summary": "從左傳到明代，歷代散文名篇的精選。",
+"about": "",
+"words": 142877,
+"ease": 50,
+"size": 364892
+},
+{
+"id": "zh-27582",
+"lang": "zh",
+"section": "classic",
+"title": "喻世明言",
+"en": "Stories to Enlighten the World",
+"author": "馮夢龍",
+"translator": "",
+"genres": [
+"Shorts",
+"Romance"
+],
+"subjects": [],
+"summary": "「三言」之一，宋明市井的悲歡離合。",
+"about": "",
+"words": 297079,
+"ease": 50,
+"size": 543603
+},
+{
+"id": "zh-24141",
+"lang": "zh",
+"section": "classic",
+"title": "警世通言",
+"en": "Stories to Caution the World",
+"author": "馮夢龍",
+"translator": "",
+"genres": [
+"Shorts",
+"Romance"
+],
+"subjects": [],
+"summary": "「三言」之二，收白娘子、杜十娘等名篇。",
+"about": "",
+"words": 311443,
+"ease": 50,
+"size": 569690
+},
+{
+"id": "zh-24239",
+"lang": "zh",
+"section": "classic",
+"title": "醒世恆言",
+"en": "Stories to Awaken the World",
+"author": "馮夢龍",
+"translator": "",
+"genres": [
+"Shorts",
+"Romance"
+],
+"subjects": [],
+"summary": "「三言」之三，賣油郎獨占花魁等四十篇。",
+"about": "",
+"words": 447927,
+"ease": 50,
+"size": 787856
+},
+{
+"id": "zh-23835",
+"lang": "zh",
+"section": "classic",
+"title": "隋唐演義",
+"en": "Romance of Sui and Tang",
+"author": "褚人獲",
+"translator": "",
+"genres": [
+"Adventure",
+"History"
+],
+"subjects": [],
+"summary": "秦瓊、單雄信到明皇貴妃，隋唐英雄譜。",
+"about": "",
+"words": 519377,
+"ease": 50,
+"size": 986501
+},
+{
+"id": "zh-25327",
+"lang": "zh",
+"section": "classic",
+"title": "兒女英雄傳",
+"en": "The Gallant Maid",
+"author": "文康",
+"translator": "",
+"genres": [
+"Adventure",
+"Romance"
+],
+"subjects": [],
+"summary": "俠女十三妹仗義救人的傳奇。",
+"about": "",
+"words": 471113,
+"ease": 50,
+"size": 785613
+},
+{
+"id": "zh-25217",
+"lang": "zh",
+"section": "classic",
+"title": "水滸後傳",
+"en": "Sequel to Water Margin",
+"author": "陳忱",
+"translator": "",
+"genres": [
+"Adventure"
+],
+"subjects": [],
+"summary": "梁山餘部再起，遠走海外建國。",
+"about": "",
+"words": 202228,
+"ease": 50,
+"size": 388516
+},
+{
+"id": "zh-25559",
+"lang": "zh",
+"section": "modern",
+"title": "中國小說史略",
+"en": "A Brief History of Chinese Fiction",
+"author": "魯迅",
+"translator": "",
+"genres": [
+"Nonfiction",
+"History"
+],
+"subjects": [],
+"summary": "第一部系統的中國小說史。",
+"about": "",
+"words": 165713,
+"ease": 50,
+"size": 323286
+},
+{
+"id": "zh-23876",
+"lang": "zh",
+"section": "classic",
+"title": "徐霞客遊記",
+"en": "The Travel Diaries of Xu Xiake",
+"author": "徐弘祖",
+"translator": "",
+"genres": [
+"Travel",
+"Nonfiction"
+],
+"subjects": [],
+"summary": "三十餘年踏遍名山大川的日記。",
+"about": "",
+"words": 524458,
+"ease": 50,
+"size": 895031
+},
+{
+"id": "zh-25401",
+"lang": "zh",
+"section": "classic",
+"title": "陶庵夢憶",
+"en": "Dream Recollections of Tao An",
+"author": "張岱",
+"translator": "",
+"genres": [
+"Memoir",
+"Essays"
+],
+"subjects": [],
+"summary": "國破家亡之後，追憶晚明江南的繁華舊夢。",
+"about": "",
+"words": 28912,
+"ease": 50,
+"size": 103178
+},
+{
+"id": "zh-27292",
+"lang": "zh",
+"section": "classic",
+"title": "夢溪筆談",
+"en": "Dream Pool Essays",
+"author": "沈括",
+"translator": "",
+"genres": [
+"Nonfiction",
+"Science"
+],
+"subjects": [],
+"summary": "天文、技藝、典故，北宋的百科筆記。",
+"about": "",
+"words": 82679,
+"ease": 50,
+"size": 167240
+},
+{
+"id": "zh-25558",
+"lang": "zh",
+"section": "classic",
+"title": "呻吟語",
+"en": "Groaning Words",
+"author": "呂坤",
+"translator": "",
+"genres": [
+"Philosophy"
+],
+"subjects": [],
+"summary": "明儒三十年的自省，談修身與處世。",
+"about": "",
+"words": 133108,
+"ease": 50,
+"size": 242553
+},
+{
+"id": "zh-25245",
+"lang": "zh",
+"section": "classic",
+"title": "子不語",
+"en": "What the Master Would Not Discuss",
+"author": "袁枚",
+"translator": "",
+"genres": [
+"Horror",
+"Comedy",
+"Shorts"
+],
+"subjects": [],
+"summary": "袁枚戲寫的怪力亂神，詭異又詼諧。",
+"about": "",
+"words": 218028,
+"ease": 50,
+"size": 437691
+},
+{
+"id": "zh-24226",
+"lang": "zh",
+"section": "classic",
+"title": "史記",
+"en": "Records of the Grand Historian",
+"author": "司馬遷",
+"translator": "",
+"genres": [
+"History",
+"Nonfiction"
+],
+"subjects": [],
+"summary": "上起黃帝，下至漢武，紀傳體史書之首。",
+"about": "",
+"words": 511722,
+"ease": 50,
+"size": 939487
+},
+{
+"id": "zh-25521",
+"lang": "zh",
+"section": "modern",
+"title": "玉梨魂",
+"en": "Jade Pear Spirit",
+"author": "徐枕亞",
+"translator": "",
+"genres": [
+"Romance"
+],
+"subjects": [],
+"summary": "民初轟動一時的哀情小說。",
+"about": "",
+"words": 89232,
+"ease": 50,
+"size": 187008
+},
+{
+"id": "zh-24114",
+"lang": "zh",
+"section": "classic",
+"title": "東坡志林",
+"en": "Dongpo's Forest of Jottings",
+"author": "蘇軾",
+"translator": "",
+"genres": [
+"Essays",
+"Memoir"
+],
+"subjects": [],
+"summary": "蘇東坡隨手記下的遊歷、夢境與趣談。",
+"about": "",
+"words": 38769,
+"ease": 50,
+"size": 75693
+},
+{
+"id": "zh-24037",
+"lang": "zh",
+"section": "classic",
+"title": "顏氏家訓",
+"en": "Family Instructions of the Yan Clan",
+"author": "顏之推",
+"translator": "",
+"genres": [
+"Philosophy",
+"Family"
+],
+"subjects": [],
+"summary": "亂世中寫給子孫的立身治家之道。",
+"about": "",
+"words": 33034,
+"ease": 50,
+"size": 76676
+},
+{
+"id": "zh-25471",
+"lang": "zh",
+"section": "classic",
+"title": "閒情偶寄",
+"en": "Casual Expressions of Idle Feeling",
+"author": "李漁",
+"translator": "",
+"genres": [
+"Essays",
+"Nonfiction"
+],
+"subjects": [],
+"summary": "戲曲、園林、飲食、養生，李漁的生活美學。",
+"about": "",
+"words": 131544,
+"ease": 50,
+"size": 254822
+},
+{
+"id": "zh-27166",
+"lang": "zh",
+"section": "modern",
+"title": "吶喊",
+"en": "Call to Arms",
+"author": "魯迅",
+"translator": "",
+"genres": [
+"Shorts",
+"Satire"
+],
+"subjects": [],
+"summary": "狂人日記、孔乙己、阿Q正傳，現代文學的開端。",
+"about": "",
+"words": 67357,
+"ease": 50,
+"size": 122144
+},
+{
+"id": "zh-25375",
+"lang": "zh",
+"section": "classic",
+"title": "諧鐸",
+"en": "Humorous Bell",
+"author": "沈起鳳",
+"translator": "",
+"genres": [
+"Comedy",
+"Horror",
+"Shorts"
+],
+"subjects": [],
+"summary": "寓莊於諧的清代志怪短篇。",
+"about": "",
+"words": 79460,
+"ease": 50,
+"size": 168851
+},
+{
+"id": "zh-tang300",
+"lang": "zh",
+"section": "poetry",
+"title": "唐詩三百首",
+"en": "Three Hundred Tang Poems",
+"author": "蘅塘退士 編",
+"translator": "",
+"genres": [
+"Poetry"
+],
+"subjects": [],
+"summary": "李白、杜甫、王維，唐詩最好的入門。",
+"about": "",
+"words": 23252,
+"ease": 50,
+"size": 52573
+},
+{
+"id": "zh-song300",
+"lang": "zh",
+"section": "poetry",
+"title": "宋詞三百首",
+"en": "Three Hundred Song Lyrics",
+"author": "朱孝臧 編",
+"translator": "",
+"genres": [
+"Poetry"
+],
+"subjects": [],
+"summary": "蘇軾、李清照、辛棄疾，按詞人編排。",
+"about": "",
+"words": 24922,
+"ease": 50,
+"size": 89822
+},
+{
+"id": "zh-nalan",
+"lang": "zh",
+"section": "poetry",
+"title": "納蘭詞",
+"en": "The Lyrics of Nalan Xingde",
+"author": "納蘭性德",
+"translator": "",
+"genres": [
+"Poetry",
+"Romance"
+],
+"subjects": [],
+"summary": "人生若只如初見。清代第一詞人的深情。",
+"about": "",
+"words": 12687,
+"ease": 50,
+"size": 120812
+},
+{
+"id": "zh-chuci",
+"lang": "zh",
+"section": "poetry",
+"title": "楚辭",
+"en": "The Songs of Chu",
+"author": "屈原 等",
+"translator": "",
+"genres": [
+"Poetry"
+],
+"subjects": [],
+"summary": "離騷、九歌、天問，浪漫詩歌的源頭。",
+"about": "",
+"words": 26943,
+"ease": 50,
+"size": 79709
+},
+{
+"id": "zh-mengxue",
+"lang": "zh",
+"section": "classic",
+"title": "蒙學五種",
+"en": "Five Childhood Classics",
+"author": "王應麟 等",
+"translator": "",
+"genres": [
+"Children",
+"Philosophy"
+],
+"subjects": [],
+"summary": "三字經、千字文、弟子規、增廣賢文、朱子家訓。",
+"about": "",
+"words": 12193,
+"ease": 50,
+"size": 27691
+},
+{
+"id": "zh-youxue",
+"lang": "zh",
+"section": "classic",
+"title": "幼學瓊林",
+"en": "Treasury of Knowledge for the Young",
+"author": "程登吉",
+"translator": "",
+"genres": [
+"Children",
+"Nonfiction"
+],
+"subjects": [],
+"summary": "典故成語的小百科：讀了幼學走天下。",
+"about": "",
+"words": 17735,
+"ease": 50,
+"size": 51786
+},
+{
+"id": "ws:zh:死魂靈",
+"lang": "zh",
+"section": "world",
+"title": "死魂靈",
+"en": "Dead Souls",
+"author": "果戈理",
+"translator": "魯迅",
+"by": "Nikolai Gogol",
+"genres": [
+"Satire"
+],
+"subjects": [],
+"summary": "騙子收購死去農奴的名冊，俄國地主百態。",
+"about": "",
+"words": 260000,
+"ease": 50,
+"page": "死魂靈",
+"links": 0
+},
+{
+"id": "ws:zh:巴黎茶花女遺事",
+"lang": "zh",
+"section": "world",
+"title": "巴黎茶花女遺事",
+"en": "The Lady of the Camellias",
+"author": "小仲馬",
+"translator": "林紓、王壽昌",
+"by": "Alexandre Dumas",
+"genres": [
+"Romance"
+],
+"subjects": [],
+"summary": "林紓成名譯作，文言寫盡茶花女的深情。",
+"about": "",
+"words": 53000,
+"ease": 50,
+"page": "巴黎茶花女遺事",
+"links": 0
+},
+{
+"id": "ws:zh:黑奴籲天錄",
+"lang": "zh",
+"section": "world",
+"title": "黑奴籲天錄",
+"en": "Uncle Tom's Cabin",
+"author": "斯托夫人",
+"translator": "林紓、魏易",
+"by": "Harriet Beecher Stowe",
+"genres": [
+"History",
+"Family"
+],
+"subjects": [],
+"summary": "湯姆叔叔的小屋，影響晚清一代人的譯本。",
+"about": "",
+"words": 64000,
+"ease": 50,
+"page": "黑奴籲天錄",
+"links": 0
+},
+{
+"id": "ws:zh:續俠隱記",
+"lang": "zh",
+"section": "world",
+"title": "續俠隱記",
+"en": "Twenty Years After",
+"author": "大仲馬",
+"translator": "伍光建",
+"by": "Alexandre Dumas",
+"genres": [
+"Adventure",
+"History"
+],
+"subjects": [],
+"summary": "三劍客二十年後重聚，白話譯筆痛快。",
+"about": "",
+"words": 350000,
+"ease": 50,
+"page": "續俠隱記",
+"links": 0
+},
+{
+"id": "ws:zh:俠隱記",
+"lang": "zh",
+"section": "world",
+"title": "俠隱記（選回）",
+"en": "The Three Musketeers (selected chapters)",
+"author": "大仲馬",
+"translator": "伍光建",
+"by": "Alexandre Dumas",
+"genres": [
+"Adventure",
+"History"
+],
+"subjects": [],
+"summary": "三劍客的開場，目前收錄十餘回。",
+"about": "",
+"words": 60000,
+"ease": 50,
+"page": "俠隱記",
+"links": 0
+},
+{
+"id": "ws:zh:漢姆萊脫",
+"lang": "zh",
+"section": "world",
+"title": "漢姆萊脫",
+"en": "Hamlet",
+"author": "莎士比亞",
+"translator": "朱生豪",
+"by": "William Shakespeare",
+"genres": [
+"Drama"
+],
+"subjects": [],
+"summary": "生存還是毀滅。朱生豪的經典譯筆。",
+"about": "",
+"words": 60000,
+"ease": 50,
+"page": "漢姆萊脫",
+"links": 0
+},
+{
+"id": "ws:zh:暴風雨",
+"lang": "zh",
+"section": "world",
+"title": "暴風雨",
+"en": "The Tempest",
+"author": "莎士比亞",
+"translator": "朱生豪",
+"by": "William Shakespeare",
+"genres": [
+"Drama",
+"Fantasy"
+],
+"subjects": [],
+"summary": "荒島上的魔法與寬恕。",
+"about": "",
+"words": 35000,
+"ease": 50,
+"page": "暴風雨",
+"links": 0
+},
+{
+"id": "ws:zh:莎士比亞戲劇全集 (朱生豪)/仲夏夜之夢",
+"lang": "zh",
+"section": "world",
+"title": "仲夏夜之夢",
+"en": "A Midsummer Night's Dream",
+"author": "莎士比亞",
+"translator": "朱生豪",
+"by": "William Shakespeare",
+"genres": [
+"Drama",
+"Comedy"
+],
+"subjects": [],
+"summary": "森林一夜，情人與精靈的錯亂喜劇。",
+"about": "",
+"words": 35000,
+"ease": 50,
+"page": "莎士比亞戲劇全集 (朱生豪)/仲夏夜之夢",
+"links": 0
+},
+{
+"id": "ws:zh:月界旅行",
+"lang": "zh",
+"section": "world",
+"title": "月界旅行",
+"en": "From the Earth to the Moon",
+"author": "凡爾納",
+"translator": "魯迅",
+"by": "Jules Verne",
+"genres": [
+"Science Fiction",
+"Adventure"
+],
+"subjects": [],
+"summary": "用大炮把人送上月球，魯迅早年譯作。",
+"about": "",
+"words": 49000,
+"ease": 50,
+"page": "月界旅行",
+"links": 0
+},
+{
+"id": "ws:zh:慘世界",
+"lang": "zh",
+"section": "world",
+"title": "慘世界",
+"en": "Les Misérables (free adaptation)",
+"author": "雨果",
+"translator": "蘇曼殊、陳獨秀",
+"by": "Victor Hugo",
+"genres": [
+"Adventure",
+"Satire"
+],
+"subjects": [],
+"summary": "據悲慘世界改寫，譯者自創了一位俠客。",
+"about": "",
+"words": 49000,
+"ease": 50,
+"page": "慘世界",
+"links": 0
+},
+{
+"id": "ws:zh:渦堤孩",
+"lang": "zh",
+"section": "world",
+"title": "渦堤孩",
+"en": "Undine",
+"author": "福溝",
+"translator": "徐志摩",
+"by": "Friedrich de la Motte Fouqué",
+"genres": [
+"Fantasy",
+"Romance"
+],
+"subjects": [],
+"summary": "水妖與騎士的愛情童話，徐志摩譯。",
+"about": "",
+"words": 46000,
+"ease": 50,
+"page": "渦堤孩",
+"links": 0
+},
+{
+"id": "ws:zh:伊索寓言 (林紓)",
+"lang": "zh",
+"section": "world",
+"title": "伊索寓言",
+"en": "Aesop's Fables",
+"author": "伊索",
+"translator": "林紓",
+"by": "Aesop",
+"genres": [
+"Shorts",
+"Children"
+],
+"subjects": [],
+"summary": "龜兔賽跑的文言版，附林紓的按語。",
+"about": "",
+"words": 40000,
+"ease": 50,
+"page": "伊索寓言 (林紓)",
+"links": 0
+},
+{
+"id": "ws:zh:俄羅斯的童話",
+"lang": "zh",
+"section": "world",
+"title": "俄羅斯的童話",
+"en": "Russian Fairy Tales",
+"author": "高爾基",
+"translator": "魯迅",
+"by": "Maxim Gorky",
+"genres": [
+"Satire",
+"Shorts"
+],
+"subjects": [],
+"summary": "說是童話，實為辛辣的諷刺。",
+"about": "",
+"words": 40000,
+"ease": 50,
+"page": "俄羅斯的童話",
+"links": 0
+},
+{
+"id": "ws:zh:新庵諧譯",
+"lang": "zh",
+"section": "world",
+"title": "新庵諧譯",
+"en": "Tales from Abroad",
+"author": "佚名",
+"translator": "周桂笙",
+"by": "",
+"genres": [
+"Shorts",
+"Children"
+],
+"subjects": [],
+"summary": "晚清最早的外國童話與故事選譯。",
+"about": "",
+"words": 45000,
+"ease": 50,
+"page": "新庵諧譯",
+"links": 0
+},
+{
+"id": "ws:zh:天演論",
+"lang": "zh",
+"section": "world",
+"title": "天演論",
+"en": "Evolution and Ethics",
+"author": "赫胥黎",
+"translator": "嚴復",
+"by": "Thomas Henry Huxley",
+"genres": [
+"Philosophy",
+"Science"
+],
+"subjects": [],
+"summary": "物競天擇，適者生存：震動中國的一本書。",
+"about": "",
+"words": 60000,
+"ease": 50,
+"page": "天演論",
+"links": 0
+},
+{
+"id": "ws:zh:群己權界論",
+"lang": "zh",
+"section": "world",
+"title": "群己權界論",
+"en": "On Liberty",
+"author": "穆勒",
+"translator": "嚴復",
+"by": "John Stuart Mill",
+"genres": [
+"Philosophy"
+],
+"subjects": [],
+"summary": "論自由的第一個中文譯本。",
+"about": "",
+"words": 43000,
+"ease": 50,
+"page": "群己權界論",
+"links": 0
+},
+{
+"id": "ws:zh:原富",
+"lang": "zh",
+"section": "world",
+"title": "原富",
+"en": "The Wealth of Nations",
+"author": "亞當·斯密",
+"translator": "嚴復",
+"by": "Adam Smith",
+"genres": [
+"Nonfiction",
+"Philosophy"
+],
+"subjects": [],
+"summary": "國富論的首個中譯，附嚴復按語。",
+"about": "",
+"words": 230000,
+"ease": 50,
+"page": "原富",
+"links": 0
+},
+{
+"id": "ws:zh:聖經 (和合本)",
+"lang": "zh",
+"section": "world",
+"title": "聖經（和合本）",
+"en": "The Bible (Chinese Union Version)",
+"author": "佚名",
+"translator": "和合本譯委會",
+"by": "",
+"genres": [
+"Spirituality"
+],
+"subjects": [],
+"summary": "流傳最廣的中文聖經譯本。",
+"about": "",
+"words": 930000,
+"ease": 50,
+"page": "聖經 (和合本)",
+"links": 0
+},
+{
+"id": "ws:zh:彷徨",
+"lang": "zh",
+"section": "modern",
+"title": "彷徨",
+"en": "Wandering",
+"author": "魯迅",
+"translator": "",
+"by": "",
+"genres": [
+"Shorts"
+],
+"subjects": [],
+"summary": "祝福、傷逝、在酒樓上等十一篇。",
+"about": "",
+"words": 80000,
+"ease": 50,
+"page": "彷徨",
+"links": 1,
+"pages": [
+"祝福",
+"在酒樓上",
+"幸福的家庭",
+"肥皂",
+"長明燈",
+"示衆",
+"高老夫子",
+"孤獨者",
+"傷逝 (魯迅)",
+"弟兄",
+"離婚"
+]
+},
+{
+"id": "ws:zh:朝花夕拾",
+"lang": "zh",
+"section": "modern",
+"title": "朝花夕拾",
+"en": "Dawn Blossoms Plucked at Dusk",
+"author": "魯迅",
+"translator": "",
+"by": "",
+"genres": [
+"Memoir",
+"Essays"
+],
+"subjects": [],
+"summary": "百草園、藤野先生，溫情的回憶散文。",
+"about": "",
+"words": 50000,
+"ease": 50,
+"page": "朝花夕拾",
+"links": 1,
+"pages": [
+"朝花夕拾/小引",
+"狗·猫·鼠",
+"阿長與《山海經》",
+"二十四孝圖",
+"五猖會",
+"无常",
+"從百草園到三味書屋",
+"父亲的病",
+"琐记",
+"藤野先生",
+"范愛農",
+"朝花夕拾/後記"
+]
+},
+{
+"id": "ws:zh:故事新編",
+"lang": "zh",
+"section": "modern",
+"title": "故事新編",
+"en": "Old Tales Retold",
+"author": "魯迅",
+"translator": "",
+"by": "",
+"genres": [
+"Shorts",
+"Satire",
+"Fantasy"
+],
+"subjects": [],
+"summary": "嫦娥、大禹、老子，神話重寫。",
+"about": "",
+"words": 60000,
+"ease": 50,
+"page": "故事新編",
+"links": 1
+},
+{
+"id": "ws:zh:野艸",
+"lang": "zh",
+"section": "modern",
+"title": "野草",
+"en": "Wild Grass",
+"author": "魯迅",
+"translator": "",
+"by": "",
+"genres": [
+"Poetry",
+"Essays"
+],
+"subjects": [],
+"summary": "魯迅最私密的散文詩。",
+"about": "",
+"words": 25000,
+"ease": 50,
+"page": "野艸",
+"links": 1
+},
+{
+"id": "ws:zh:呼蘭河傳",
+"lang": "zh",
+"section": "modern",
+"title": "呼蘭河傳",
+"en": "Tales of Hulan River",
+"author": "蕭紅",
+"translator": "",
+"by": "",
+"genres": [
+"Memoir",
+"Family"
+],
+"subjects": [],
+"summary": "東北小城的童年，美麗而寂寞。",
+"about": "",
+"words": 98000,
+"ease": 50,
+"page": "呼蘭河傳",
+"links": 0
+},
+{
+"id": "ws:zh:生死場",
+"lang": "zh",
+"section": "modern",
+"title": "生死場",
+"en": "The Field of Life and Death",
+"author": "蕭紅",
+"translator": "",
+"by": "",
+"genres": [
+"Family",
+"History"
+],
+"subjects": [],
+"summary": "北方農民的生與死。",
+"about": "",
+"words": 53000,
+"ease": 50,
+"page": "生死場",
+"links": 0
+},
+{
+"id": "ws:zh:沉淪 (郁達夫)",
+"lang": "zh",
+"section": "modern",
+"title": "沉淪",
+"en": "Sinking",
+"author": "郁達夫",
+"translator": "",
+"by": "",
+"genres": [
+"Shorts"
+],
+"subjects": [],
+"summary": "留日青年的苦悶與自白。",
+"about": "",
+"words": 20000,
+"ease": 50,
+"page": "沉淪 (郁達夫)",
+"links": 0
+},
+{
+"id": "ws:zh:歐遊雜記",
+"lang": "zh",
+"section": "modern",
+"title": "歐遊雜記",
+"en": "Travels in Europe",
+"author": "朱自清",
+"translator": "",
+"by": "",
+"genres": [
+"Travel",
+"Essays"
+],
+"subjects": [],
+"summary": "威尼斯、羅馬、巴黎，朱自清寫歐洲。",
+"about": "",
+"words": 48000,
+"ease": 50,
+"page": "歐遊雜記",
+"links": 0
+},
+{
+"id": "ws:zh:倫敦雜記",
+"lang": "zh",
+"section": "modern",
+"title": "倫敦雜記",
+"en": "Notes on London",
+"author": "朱自清",
+"translator": "",
+"by": "",
+"genres": [
+"Travel",
+"Essays"
+],
+"subjects": [],
+"summary": "書店、公園、吃的，三十年代的倫敦。",
+"about": "",
+"words": 31000,
+"ease": 50,
+"page": "倫敦雜記",
+"links": 0
+},
+{
+"id": "ws:zh:海濱故人",
+"lang": "zh",
+"section": "modern",
+"title": "海濱故人",
+"en": "Old Friends by the Sea",
+"author": "廬隱",
+"translator": "",
+"by": "",
+"genres": [
+"Shorts",
+"Romance"
+],
+"subjects": [],
+"summary": "五個女學生的友情與離散。",
+"about": "",
+"words": 34000,
+"ease": 50,
+"page": "海濱故人",
+"links": 0
+},
+{
+"id": "ws:zh:斷鴻零雁記",
+"lang": "zh",
+"section": "modern",
+"title": "斷鴻零雁記",
+"en": "The Lone Swan",
+"author": "蘇曼殊",
+"translator": "",
+"by": "",
+"genres": [
+"Romance",
+"Memoir"
+],
+"subjects": [],
+"summary": "僧人尋母赴日，情與佛之間。",
+"about": "",
+"words": 32000,
+"ease": 50,
+"page": "斷鴻零雁記",
+"links": 0
+},
+{
+"id": "ws:zh:聊齋志異",
+"lang": "zh",
+"section": "classic",
+"title": "聊齋志異",
+"en": "Strange Tales from a Chinese Studio",
+"author": "蒲松齡",
+"translator": "",
+"by": "",
+"genres": [
+"Horror",
+"Romance",
+"Shorts"
+],
+"subjects": [],
+"summary": "狐鬼花妖比人更有情。",
+"about": "",
+"words": 480000,
+"ease": 50,
+"page": "聊齋志異",
+"links": 0
+},
+{
+"id": "ws:zh:儒林外史",
+"lang": "zh",
+"section": "classic",
+"title": "儒林外史",
+"en": "The Scholars",
+"author": "吳敬梓",
+"translator": "",
+"by": "",
+"genres": [
+"Satire"
+],
+"subjects": [],
+"summary": "科舉場上的眾生相，諷刺小說的高峰。",
+"about": "",
+"words": 330000,
+"ease": 50,
+"page": "儒林外史",
+"links": 0
+},
+{
+"id": "ws:zh:東周列國志",
+"lang": "zh",
+"section": "classic",
+"title": "東周列國志",
+"en": "Chronicles of the Eastern Zhou Kingdoms",
+"author": "馮夢龍",
+"translator": "",
+"by": "",
+"genres": [
+"History",
+"Adventure"
+],
+"subjects": [],
+"summary": "春秋戰國五百年，處處是典故。",
+"about": "",
+"words": 700000,
+"ease": 50,
+"page": "東周列國志",
+"links": 0
+},
+{
+"id": "ws:zh:三俠五義",
+"lang": "zh",
+"section": "classic",
+"title": "三俠五義",
+"en": "The Three Heroes and Five Gallants",
+"author": "石玉崑",
+"translator": "",
+"by": "",
+"genres": [
+"Mystery",
+"Adventure"
+],
+"subjects": [],
+"summary": "包公斷案，展昭與白玉堂。",
+"about": "",
+"words": 510000,
+"ease": 50,
+"page": "三俠五義",
+"links": 0
+},
+{
+"id": "ws:zh:初刻拍案驚奇",
+"lang": "zh",
+"section": "classic",
+"title": "初刻拍案驚奇",
+"en": "Slapping the Table in Amazement",
+"author": "凌濛初",
+"translator": "",
+"by": "",
+"genres": [
+"Shorts",
+"Mystery"
+],
+"subjects": [],
+"summary": "四十個出人意料的市井故事。",
+"about": "",
+"words": 400000,
+"ease": 50,
+"page": "初刻拍案驚奇",
+"links": 0
+},
+{
+"id": "ws:zh:官場現形記",
+"lang": "zh",
+"section": "classic",
+"title": "官場現形記",
+"en": "Officialdom Unmasked",
+"author": "李伯元",
+"translator": "",
+"by": "",
+"genres": [
+"Satire"
+],
+"subjects": [],
+"summary": "晚清官場百醜圖。",
+"about": "",
+"words": 650000,
+"ease": 50,
+"page": "官場現形記",
+"links": 0
+},
+{
+"id": "ws:zh:二十年目睹之怪現狀",
+"lang": "zh",
+"section": "classic",
+"title": "二十年目睹之怪現狀",
+"en": "Bizarre Happenings of Two Decades",
+"author": "吳趼人",
+"translator": "",
+"by": "",
+"genres": [
+"Satire"
+],
+"subjects": [],
+"summary": "九死一生所見的騙局與荒唐。",
+"about": "",
+"words": 550000,
+"ease": 50,
+"page": "二十年目睹之怪現狀",
+"links": 0
+},
+{
+"id": "ws:zh:孽海花",
+"lang": "zh",
+"section": "classic",
+"title": "孽海花",
+"en": "Flower in a Sea of Sin",
+"author": "曾樸",
+"translator": "",
+"by": "",
+"genres": [
+"History",
+"Romance"
+],
+"subjects": [],
+"summary": "狀元與名妓，晚清三十年風雲。",
+"about": "",
+"words": 250000,
+"ease": 50,
+"page": "孽海花",
+"links": 0
+},
+{
+"id": "ws:zh:海上花列傳",
+"lang": "zh",
+"section": "classic",
+"title": "海上花列傳",
+"en": "The Sing-song Girls of Shanghai",
+"author": "韓邦慶",
+"translator": "",
+"by": "",
+"genres": [
+"Romance"
+],
+"subjects": [],
+"summary": "張愛玲推崇的吳語小說，寫上海歡場。",
+"about": "",
+"words": 320000,
+"ease": 50,
+"page": "海上花列傳",
+"links": 0
+},
+{
+"id": "ws:zh:濟公全傳",
+"lang": "zh",
+"section": "classic",
+"title": "濟公全傳",
+"en": "The Complete Tales of Lord Ji",
+"author": "郭小亭",
+"translator": "",
+"by": "",
+"genres": [
+"Comedy",
+"Fantasy"
+],
+"subjects": [],
+"summary": "瘋和尚濟顛，嬉笑救人。",
+"about": "",
+"words": 700000,
+"ease": 50,
+"page": "濟公全傳",
+"links": 0
+},
+{
+"id": "ws:zh:牡丹亭",
+"lang": "zh",
+"section": "classic",
+"title": "牡丹亭",
+"en": "The Peony Pavilion",
+"author": "湯顯祖",
+"translator": "",
+"by": "",
+"genres": [
+"Drama",
+"Romance"
+],
+"subjects": [],
+"summary": "情不知所起，一往而深。",
+"about": "",
+"words": 100000,
+"ease": 50,
+"page": "牡丹亭",
+"links": 0
+},
+{
+"id": "ws:zh:西廂記",
+"lang": "zh",
+"section": "classic",
+"title": "西廂記",
+"en": "Romance of the Western Chamber",
+"author": "王實甫",
+"translator": "",
+"by": "",
+"genres": [
+"Drama",
+"Romance"
+],
+"subjects": [],
+"summary": "張生與鶯鶯，願有情人終成眷屬。",
+"about": "",
+"words": 49000,
+"ease": 50,
+"page": "西廂記",
+"links": 0
+},
+{
+"id": "ws:zh:莊子",
+"lang": "zh",
+"section": "classic",
+"title": "莊子",
+"en": "Zhuangzi",
+"author": "莊周",
+"translator": "",
+"by": "",
+"genres": [
+"Philosophy"
+],
+"subjects": [],
+"summary": "逍遙遊、齊物論，想像奔放的哲思。",
+"about": "",
+"words": 80000,
+"ease": 50,
+"page": "莊子",
+"links": 0
+},
+{
+"id": "ws:zh:孟子",
+"lang": "zh",
+"section": "classic",
+"title": "孟子",
+"en": "Mencius",
+"author": "孟軻",
+"translator": "",
+"by": "",
+"genres": [
+"Philosophy"
+],
+"subjects": [],
+"summary": "民為貴，社稷次之，君為輕。",
+"about": "",
+"words": 45000,
+"ease": 50,
+"page": "孟子",
+"links": 0
+},
+{
+"id": "ws:zh:菜根譚",
+"lang": "zh",
+"section": "classic",
+"title": "菜根譚",
+"en": "Vegetable Roots Discourse",
+"author": "洪應明",
+"translator": "",
+"by": "",
+"genres": [
+"Philosophy",
+"Shorts"
+],
+"subjects": [],
+"summary": "寵辱不驚，閒看庭前花開花落。",
+"about": "",
+"words": 17000,
+"ease": 50,
+"page": "菜根譚",
+"links": 0
+},
+{
+"id": "ws:zh:隨園食單",
+"lang": "zh",
+"section": "classic",
+"title": "隨園食單",
+"en": "Recipes from the Garden of Contentment",
+"author": "袁枚",
+"translator": "",
+"by": "",
+"genres": [
+"Nonfiction",
+"Essays"
+],
+"subjects": [],
+"summary": "清代才子的美食筆記與廚房戒律。",
+"about": "",
+"words": 32000,
+"ease": 50,
+"page": "隨園食單",
+"links": 0
+},
+{
+"id": "ws:zh:茶經",
+"lang": "zh",
+"section": "classic",
+"title": "茶經",
+"en": "The Classic of Tea",
+"author": "陸羽",
+"translator": "",
+"by": "",
+"genres": [
+"Nonfiction"
+],
+"subjects": [],
+"summary": "世界第一部茶書。",
+"about": "",
+"words": 20000,
+"ease": 50,
+"page": "茶經",
+"links": 0
+},
+{
+"id": "ws:zh:人間詞話",
+"lang": "zh",
+"section": "poetry",
+"title": "人間詞話",
+"en": "Remarks on Ci Poetry",
+"author": "王國維",
+"translator": "",
+"by": "",
+"genres": [
+"Essays",
+"Poetry"
+],
+"subjects": [],
+"summary": "人生三境界，以境界論詞。",
+"about": "",
+"words": 34000,
+"ease": 50,
+"page": "人間詞話",
+"links": 0
 }
 ]
