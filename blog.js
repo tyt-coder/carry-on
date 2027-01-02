@@ -8,19 +8,23 @@ function sealed(url,ms=15000){return new Promise((ok,no)=>{const f=document.crea
   f.srcdoc='<script>function cb(x){parent.postMessage({ok:x},"*")}<\/script><script src="'+esc(url).replace(/"/g,'&quot;')+'" onerror="parent.postMessage({no:1},\'*\')"><\/script><script>parent.postMessage({no:1},"*")<\/script>';document.body.append(f)})}
 /* Runs jobs a few at a time and keeps going while "alive" says so. */
 async function several(list,n,job,alive=()=>true){let i=0;await Promise.all([...Array(Math.min(n,list.length))].map(async()=>{while(i<list.length&&alive()){const k=i++;await job(list[k],k)}}))}
-const twice=f=>f().catch(()=>sleep(700).then(f));
+/* Busy servers refuse now and then, so wait a little longer each time before giving up. */
+const twice=async f=>{for(const ms of [600,2000,5000])try{return await f()}catch{await sleep(ms+Math.random()*400)}return f()};
 const urlDate=u=>{const m=/\/((?:19|20)\d\d)[\/-](0?[1-9]|1[0-2])(?:[\/-](0?[1-9]|[12]\d|3[01])(?=[\/-]))?(?=\D|$)/.exec(u);return m?m[1]+'-'+m[2].padStart(2,'0')+(m[3]?'-'+m[3].padStart(2,'0'):''):''};
 const fromHtml=(title,date,html,url)=>{const a=readArticle('<title>'+esc(title)+'</title><article class="content">'+html+'</article>',url);return a.len>=40?chapter(title,date,a.html,url,a.len):null};
 
 /* ---------- sources: each can list(), find(words) and read(posts) ---------- */
 async function bloggerSource(u){
   const base=u.origin.replace('http:','https:')+'/feeds/posts/',get=(kind,more)=>sealed(base+kind+'?alt=json-in-script&callback=cb'+more).then(d=>{if(!d?.feed&&!d?.entry)throw Error('That page could not be read.');return d});
-  const post=e=>{const l=(e.link||[]).find(x=>x.rel==='alternate');return l&&{id:/post-(\d+)$/.exec(e.id.$t)?.[1],title:(e.title?.$t||'').trim()||l.title||'Untitled',url:l.href.replace(/^http:/,'https:'),date:(e.published?.$t||'').slice(0,10),tags:(e.category||[]).map(c=>c.term),sum:e.summary?.$t||''}},posts=d=>(d.feed.entry||[]).map(post).filter(Boolean);
-  const page=i=>get('summary','&orderby=published&max-results=150&start-index='+i),d=await page(1),total=+d.feed.openSearch$totalResults.$t,label=/\/search\/label\/([^\/?]+)/.exec(u.pathname)?.[1];
+  const post=e=>{const l=(e.link||[]).find(x=>x.rel==='alternate');return l&&{id:/post-(\d+)$/.exec(e.id.$t)?.[1],title:(e.title?.$t||'').trim()||l.title||'Untitled',url:l.href.replace(/^http:/,'https:'),date:(e.published?.$t||'').slice(0,10),tags:(e.category||[]).map(c=>c.term),sum:e.summary?.$t||''}},posts=(d,at)=>(d.feed.entry||[]).map((e,i)=>{const p=post(e);if(p&&at)p.pos=at+i;return p}).filter(Boolean);
+  const page=i=>get('summary','&orderby=published&max-results=150&start-index='+i),d=await(/(^|\.)blogspot\./.test(u.hostname)?twice(()=>page(1)):page(1)),total=+d.feed.openSearch$totalResults.$t,label=/\/search\/label\/([^\/?]+)/.exec(u.pathname)?.[1];
   return {name:d.feed.title?.$t||u.hostname,total,topic:label&&decodeURIComponent(label.replace(/\+/g,' ')),max:1000,deep:true,
-    async list(emit,alive){const first=posts(d);emit(first);const at=[];for(let i=first.length+1;i<=total&&first.length;i+=150)at.push(i);let lost=0;await several(at,6,async i=>{try{emit(posts(await twice(()=>page(i))))}catch{lost+=150}},alive);return {lost}},
+    async list(emit,alive){const first=posts(d,1);emit(first);const at=[];for(let i=first.length+1;i<=total&&first.length;i+=150)at.push(i);let lost=0;await several(at,5,async i=>{try{emit(posts(await twice(()=>page(i)),i))}catch{lost+=150}},alive);return {lost}},
     async find(q){const out=[];for(let i=1;i<2000;){const r=await get('summary','&max-results=500&start-index='+i+'&q='+encodeURIComponent(q)),p=posts(r);out.push(...p);i+=p.length;if(!p.length||i>+r.feed.openSearch$totalResults.$t)break}return out},
-    read:(list,got,alive)=>several(list,8,async(p,k)=>{let c=null;try{const e=(await twice(()=>get('default/'+p.id,''))).entry;c=fromHtml(p.title,p.date,e.content?.$t||e.summary?.$t||'',p.url)}catch{}got(k,c)},alive)}}
+    /* Full posts come 50 at a time by their place in the blog. Lone ones, and any that moved, are fetched by number. */
+    async read(list,got,alive){const left=new Map(list.map((p,k)=>[p.id,k])),groups=new Map(),give=(e,k)=>{const p=list[k];left.delete(p.id);got(k,fromHtml(p.title,p.date,e.content?.$t||e.summary?.$t||'',p.url))};for(const p of list)if(p.pos){const g=Math.floor((p.pos-1)/50);groups.set(g,(groups.get(g)||0)+1)}
+      await several([...groups].filter(g=>g[1]>2).map(g=>g[0]),3,async g=>{try{const r=await twice(()=>get('default','&orderby=published&max-results=50&start-index='+(g*50+1)));for(const e of r.feed.entry||[]){const k=left.get(/post-(\d+)$/.exec(e.id.$t)?.[1]);if(k!=null)give(e,k)}}catch{}},alive);
+      await several([...left.values()],3,async k=>{try{give((await twice(()=>get('default/'+list[k].id,''))).entry,k)}catch{got(k,null)}},alive)}}}
 async function wpSource(u){
   const seg=u.pathname.split('/').filter(Boolean)[0],bases=[u.origin,...(seg&&!/\./.test(seg)?[u.origin+'/'+seg]:[])],F='&_fields=id,title,link,date,categories';
   const ask=(b,q)=>fetch(b+'/wp-json/wp/v2/'+q,{credentials:'omit',signal:AbortSignal.timeout?.(20000)});
@@ -142,7 +146,10 @@ function webSheet(start=''){
     const me=++run,p=el('p','','hint'),bar=el('div',null,'bar'),i=el('i'),stop=el('button','Stop and keep what’s done','ghost');let halt=false,lock,done=0,skipped=0;bar.append(i);stop.style.marginTop='18px';stop.onclick=()=>{halt=true;stop.disabled=true;stop.textContent='Stopping…'};p.setAttribute('role','status');
     out.replaceChildren(el('h3','Saving “'+title+'”'),p,bar,stop,el('p','Keep this screen open until it finishes.','hint'));try{lock=await navigator.wakeLock?.request('screen')}catch{}
     const ch=Array(posts.length),alive=()=>!halt&&me===run&&box.isConnected,tell=()=>{i.style.width=done/posts.length*100+'%';const left=s.slow&&viaReader?Math.ceil(Math.max(0,posts.length-done-6)/18):0;p.textContent=done.toLocaleString('en')+' of '+posts.length.toLocaleString('en')+(left?' · about '+left+' min left':'')};tell();
-    try{await s.read(posts,(k,c)=>{done++;if(c)ch[k]=c;else skipped++;tell()},alive);if(me!==run)return;const got=ch.filter(Boolean);if(!got.length)throw Error('That site’s posts could not be read.');p.textContent='Making the book…';await sleep(30);
+    try{await s.read(posts,(k,c)=>{done++;if(c)ch[k]=c;else skipped++;tell()},alive);if(me!==run)return;const missed=posts.map((_,k)=>k).filter(k=>!ch[k]);
+      /* One more pass, after a rest, for any that were refused */
+      if(missed.length&&alive()&&!s.slow){p.textContent='Trying '+missed.length+' again…';await sleep(2500);await s.read(missed.map(k=>posts[k]),(n,c)=>{if(c&&!ch[missed[n]]){ch[missed[n]]=c;skipped--}},alive);if(me!==run)return}
+      const got=ch.filter(Boolean);if(!got.length)throw Error('That site’s posts could not be read.');p.textContent='Making the book…';await sleep(30);
       const id=await keep({id:'web:'+u+':'+Date.now(),title,author:hostOf(u)},asBook(got),u);await refresh();s.picked.clear();const read=el('button','Read now','main'),again=el('button','Back to the list','ghost'),acts=el('div',null,'acts');read.onclick=()=>openBook(id);again.onclick=()=>{$('dlg')._home=false;show(u,s)};acts.append(read,again);
       out.replaceChildren(el('h3','Saved'),el('p',got.length.toLocaleString('en')+(got.length===1?' post':' posts')+' in “'+title+'”, ready offline.'+(skipped?' '+skipped+' could not be read.':'')),acts);$('dlg')._home=true;if(!$('library').hidden)showLibrary()}
     catch(e){if(me===run)fail(e,()=>collect(u,s,posts,title))}finally{lock?.release?.().catch(()=>{})}}

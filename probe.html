@@ -1,7 +1,0 @@
-<!DOCTYPE html><meta charset=utf-8><title>Probe</title><pre id=o style="white-space:pre-wrap"></pre><iframe id=f src="./" style="width:400px;height:300px"></iframe><script>
-const o=document.getElementById('o'),say=(...a)=>o.textContent+=a.map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ')+'\n';
-f.onload=()=>setTimeout(async()=>{f.onload=null;const r=await f.contentWindow.eval(`(async()=>{const out=[];const base='https://googleblog.blogspot.com/feeds/posts/';
- const d=await sealed(base+'summary?alt=json-in-script&callback=cb&orderby=published&max-results=101');const ids=d.feed.entry.map(e=>/post-(\\d+)$/.exec(e.id.$t)[1]);let t=performance.now();const err={};let ok=0,short=0;
- await several(ids,8,async id=>{try{const e=(await sealed(base+'default/'+id+'?alt=json-in-script&callback=cb')).entry;const c=e.content?.$t||'';if(fromHtml(e.title.$t,'',c,'https://googleblog.blogspot.com/x'))ok++;else{short++;if(out.length<4)out.push([e.title.$t.slice(0,40),c.length,c.slice(0,260)])}}catch(x){err[x.message]=(err[x.message]||0)+1}});out.push(['byid',Math.round(performance.now()-t),{ok,short,err}]);
- for(const n of [25,50,150]){t=performance.now();const b=await sealed(base+'default?alt=json-in-script&callback=cb&orderby=published&max-results='+n);let g=0;for(const e of b.feed.entry)if(fromHtml(e.title.$t,'',e.content?.$t||'','https://googleblog.blogspot.com/x'))g++;out.push(['bulk',n,b.feed.entry.length,g,Math.round(performance.now()-t)])}return out})()`).catch(e=>String(e));for(const x of [].concat(r))say(x);say('DONE')},3000)
-</script>
