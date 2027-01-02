@@ -65,12 +65,6 @@ async function tubeOpen(x){const o='https://'+x.host,v=await vjson(o+'/api/v1/vi
   return {title:v.name,videos:[{title:v.name,dur:v.duration,options:files.map(f=>({url:f.fileDownloadUrl||f.fileUrl,alt:f.fileUrl,size:f.size,height:f.resolution.id,type:'video/mp4'})),subs}],by:(v.channel?.displayName||'')+' · '+x.host,img:v.thumbnailPath&&o+v.thumbnailPath,rights:v.licence?.label||'',link:o+'/w/'+x.id}}
 const OPEN={page:async x=>x.data,ia:iaOpen,nasa:nasaOpen,commons:commonsOpen,tube:tubeOpen,file:async x=>({videos:[{title:x.title,dur:0,subs:[],options:[{url:x.url,size:x.size||0,height:0,type:typeOf(x.url)}]}],link:x.url})};
 const VSOURCES={'Internet Archive':['Classic films, cartoons, newsreels and MIT lectures.',async(q,p)=>iaVideos(SHELF+' AND ('+await iaWords(q)+')',p)],'Independent creators':['Talks, science and how-to from PeerTube sites.',tubeVideos],NASA:['Space missions and science. Free to use.',nasaVideos],'Wikimedia Commons':['Short documentary clips under free licences.',commonsVideos]};
-const coll=c=>p=>iaVideos('collection:'+c,p);
-const VTOPICS={'Classic cartoons':coll('classic_cartoons'),'Comedies':coll('comedy_films'),'Film noir':coll('film_noir'),'Sci-fi and horror':coll('scifi_horror'),'Silent films':coll('silent_films'),'老上海电影 1930s':p=>iaVideos('language:(chi OR zho OR chinese OR mandarin) AND year:[1920 TO 1945]',p),'Blender films':p=>tubeVideos('open movie',p,['video.blender.org']),'Independent creators':p=>tubeVideos('',p,['tilvids.com','makertube.net']),'Space':p=>nasaVideos('documentary',p),'MIT lectures':coll('mit_ocw'),'1980s computers':coll('computerchronicles'),'Vintage ads and lessons':coll('prelinger')};
-
-/* Handpicked, each checked to exist and marked as public domain or Creative Commons. */
-const PICKS='Sintel street_angel his_girl_friday CosmosLaundromatFirstCycle TheGeneral princess_iron_fan CarnivalofSouls Tears-of-Steel superman_1941 ThePhantomoftheOpera house_on_haunted_hill_ipod gullivers_travels1939 DasKabinettdesDoktorCaligariTheCabinetofDrCaligari TheStranger_0 Detour MIT6.00SCS11'.split(' ');
-const picks=async()=>{const r=await iaVideos('identifier:('+PICKS.join(' OR ')+')');return {next:null,items:r.items.sort((a,b)=>PICKS.indexOf(a.id)-PICKS.indexOf(b.id))}};
 
 /* ---------- a video behind a play button on any public page ---------- */
 const VLINK=/\.(m3u8|mp4|m4v|mov|webm)(?=$|[?#&])/i,ADHOST=/doubleclick|googlesyndication|adservice|\/(ads?|adverts?|preroll|vast)[\/_.-]/i;
@@ -158,22 +152,18 @@ async function openVideoLink(text){
   if(m=/^\/(?:w|videos\/watch|videos\/embed)\/([\w-]{20,})/.exec(u.pathname))return videoSheet({src:'tube',host:u.host,id:m[1],title:'Video',by:u.host});
   return pageVideo(u.href)}
 
-/* ---------- discover ---------- */
+/* ---------- finding videos ---------- */
 function videoRow(x){const li=el('li'),pic=thumb(x.img),m=el('div',null,'meta'),b=el('button','Details','ghost');const name=el('b',x.title);name.onclick=()=>videoSheet(x);name.style.cursor='pointer';m.append(name);if(x.by||x.sub)m.append(el('span',[x.by,x.sub].filter(Boolean).join(' · '),'sub'));const a=el('div',null,'acts');b.onclick=()=>videoSheet(x);pic.onclick=()=>videoSheet(x);a.append(b);m.append(a);li.append(pic,m);return li}
 function thumb(src){const d=el('div',null,'still');if(src){const i=el('img');i.alt='';i.loading='lazy';i.src=src;i.onerror=()=>i.remove();d.append(i)}return d}
 async function videoPages(box,note,load){const p=el('p','Searching…','hint'),ul=el('ul',null,'find'),more=el('button','Show more','ghost'),seen=new Set();let at,n=0;p.setAttribute('role','status');more.hidden=true;more.style.marginTop='16px';box.append(p,ul,more);
   const run=async()=>{more.disabled=true;try{const r=await load(at);at=r.next;const f=r.items.filter(x=>!seen.has(x.id)&&seen.add(x.id));n+=f.length;ul.append(...f.map(videoRow));p.textContent=n?note:'Nothing found here.';more.hidden=!at;more.textContent='Show more'}catch(e){n?toast('Could not load more.'):p.textContent=navigator.onLine?'Not available right now.':'You are offline.';more.hidden=false;more.textContent='Try again'}more.disabled=false};
   more.onclick=run;await run()}
-let vmode=false,vasked='';
-function videoSearch(){const q=$('vq').value.trim();if(!q)return drawVideoHome();if(linkIn(q)&&/https?:|^\S+\.\S+\//i.test(q))return openVideoLink(linkIn(q));vasked=q;const box=$('vout');box.replaceChildren();
+let vmode=false;
+function videoSearch(){const q=$('q').value.trim(),box=$('vout');box.replaceChildren();box._q=q;if(!q)return;const u=/https?:|^\S+\.\S+\//i.test(q)&&linkIn(q);if(u)return openVideoLink(u);
   for(const [n,[note,f]] of Object.entries(VSOURCES)){const d=el('div');d.append(el('h2',n));box.append(d);videoPages(d,note,at=>f(q,at))}}
-function drawVideoHome(){vasked='';const g=el('div',null,'cloud'),out=el('div');for(const [n,f] of Object.entries(VTOPICS)){const b=el('button',n,'ghost');b.onclick=()=>{const d=el('div');sheet(n,d);videoPages(d,'Most watched first.',f)};g.append(b)}
-  out.append(el('h2','Browse free videos'),el('p','Search above, or start with one of these. Needs a connection.','hint'),g,el('h2','Worth a look'));const d=el('div');out.append(d);$('vout').replaceChildren(out);
-  videoPages(d,'Good films that are free to keep.',picks)}
-const modeAt={};
-function setMode(v){if(v===vmode)return;modeAt[vmode]=scrollY;vmode=v;$('modes').classList.toggle('right',v);$('bookside').hidden=v;$('videoside').hidden=!v;$('mBooks').setAttribute('aria-pressed',!v);$('mVideos').setAttribute('aria-pressed',v);$('script').style.display=v?'none':'';if(v&&!$('vout').childElementCount)drawVideoHome();if(here()==='D'){scrollTo(0,modeAt[v]||0);slideIn($(v?'videoside':'bookside'),v?'from-r':'from-l')}}
-$('mBooks').onclick=()=>setMode(false);$('mVideos').onclick=()=>setMode(true);
-$('vq').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur();videoSearch()}};$('vgo').onclick=()=>{$('vq').blur();videoSearch()};$('vq').oninput=()=>{if(!$('vq').value&&vasked)drawVideoHome()};
+/* The same words are kept when switching between books and videos. */
+function setMode(v){vmode=v;$('modes').classList.toggle('right',v);$('bookside').hidden=v;$('videoside').hidden=!v;$('mBooks').setAttribute('aria-pressed',!v);$('mVideos').setAttribute('aria-pressed',v)}
+$('mBooks').onclick=()=>{setMode(false);slideIn($('bookside'),'from-l');if(catalog)search()};$('mVideos').onclick=()=>{setMode(true);slideIn($('videoside'),'from-r');clearTimeout(typing);if($('vout')._q!==$('q').value.trim())videoSearch()};
 
 /* ---------- choosing what to download ---------- */
 async function videoSheet(x){

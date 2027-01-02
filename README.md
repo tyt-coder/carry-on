@@ -2,14 +2,13 @@
 
 A personal ebook reader for the iPhone Home Screen that works offline.
 
-- **Discover:** 265 picks in English and Chinese, suggested by mood, reading time and what you have read, quoted or dismissed. This is worked out on the phone; nothing is sent anywhere.
-- **Not the usual:** modern novels released free by their authors, SCP Foundation stories (English and 中文), the Backrooms, the Wanderers' Library, true-story collections, city guides and world reporting.
 - **中文:** 88 Chinese books: classics, modern writers, poetry, and world classics in Chinese translation (林紓, 魯迅, 朱生豪, 嚴復 and others). Every Chinese book can be read in 简体 or 繁體.
-- **Get:** 168 books are stored in this repository, so they always work. The other 47 are fetched from Chinese Wikisource.
-- **Search online:** starts by itself as you type, and searches these free libraries, with a button for more results. Simplified searches also find traditional titles. You can also paste a Gutenberg, Internet Archive or Wikisource link.
-- **Blogs and web pages:** + then paste a link and tap Get the text. Saves public posts as a clean book. Search posts filters the list; Search the whole blog uses the blog's own search where it has one, and its archive pages.
-- **Videos:** Discover, then Videos. Finds free films, lectures and clips on Internet Archive (curated collections only), PeerTube sites, NASA and Wikimedia Commons, and keeps them on the phone for offline viewing. You can add your own MP4 or MOV files and SRT or VTT subtitles. The code is in `video.js`; edit `VTOPICS` and `TUBES` there to change topics and sites. Sites that forbid downloads, such as YouTube and Netflix, are not supported.
-- **Video behind a play button:** + then paste a link and tap Get the video. Looks through a public page for its video file or HLS stream; `stream.js` joins stream pieces into one MP4 on the phone. Encrypted, login-only and live videos are refused, and it only works where the site allows other apps to fetch the file.
+- **Get:** Of the built-in picks, 168 books are stored in this repository, so they always work. The other 47 are fetched from Chinese Wikisource.
+- **Adding things:** the Add button is the one way in. Paste a blog, video or web page link, type a title to search free libraries, or pick an ebook or video file from the phone.
+- **Search online:** type a title in Add, then tap Search books. It searches the 265 built-in picks and these free libraries, with a button for more results. Simplified searches also find traditional titles. You can also paste a Gutenberg, Internet Archive or Wikisource link.
+- **Blogs and web pages:** Add, then paste a link and tap Get the text. Saves public posts as a clean book. Search posts filters the list; Search the whole blog uses the blog's own search where it has one, and its archive pages.
+- **Videos:** type a title in Add, then tap Search videos. Finds free films, lectures and clips on Internet Archive (curated collections only), PeerTube sites, NASA and Wikimedia Commons, and keeps them on the phone for offline viewing. You can add your own MP4 or MOV files and SRT or VTT subtitles. The code is in `video.js`; edit `TUBES` there to change sites. Sites that forbid downloads, such as YouTube and Netflix, are not supported.
+- **Video behind a play button:** Add, then paste a link and tap Get the video. Looks through a public page for its video file or HLS stream; `stream.js` joins stream pieces into one MP4 on the phone. Encrypted, login-only and live videos are refused, and it only works where the site allows other apps to fetch the file.
 - **Videos that load only after a tap:** the app gives you a small Safari bookmark (`finder` in `video.js`). Press play, tap the bookmark, copy the address and paste it in Carry-On. It sends nothing anywhere and skips copy-protected video.
 - **Thumbnails:** a video's options let you replace its scene with an emoji, a few letters or an icon. Edit `EMOJI`, `ICONS` and `TINTS` in `video.js` to change the choices.
 - **Storage:** the ⋯ menu in Library lists everything saved by size, with delete buttons.
