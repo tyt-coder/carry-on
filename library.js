@@ -63,12 +63,12 @@ async function paint(){
   if($('kinds')._s!==ks){$('kinds')._s=ks;$('kinds').replaceChildren(...keys.map(k=>{const c=el('button',k==='all'?'All':KINDS[k][0]+' '+of(k).length);c.setAttribute('aria-pressed',k===lib.kind);c.onclick=()=>{lib.kind=k;if(scrollY>90)scrollTo(0,0);showLibrary();slideIn($('shelfarea'),'rise')};return c}))}
   drawNow(all);if(!home)$('nowwrap').hidden=true;drawWeek();if(!home)$('week').hidden=true;
   for(const [k,wrap,grid] of [['video','vids','vgrid'],['book','bookwrap','books'],['blog','blogwrap','blogs']]){const mine=of(k);$(wrap).hidden=!home||!mine.length;if(!home||!mine.length){if(!mine.length)fill($(grid),[]);continue}
-    const g=grouped(mine),few=k==='video'?4:6,rail=g.length>few,list=[...g.filter(i=>!i.done),...g.filter(i=>i.done)].slice(0,12);$(grid).classList.toggle('rail',rail);fill($(grid),list);
+    const g=grouped(mine),few=prefs.compact?5:k==='video'?4:6,rail=g.length>few,list=[...g.filter(i=>!i.done),...g.filter(i=>i.done)].slice(0,prefs.compact?5:12);$(grid).classList.toggle('rail',rail&&!prefs.compact);fill($(grid),list);
     $(wrap).querySelector('.sec button').hidden=!rail&&g.length===mine.length;$(wrap).querySelector('.sec button').onclick=()=>{lib.kind=k;scrollTo(0,0);showLibrary();slideIn($('shelfarea'),'from-r')}}
   $('full').hidden=home;if(!home){const found=(lib.kind==='all'?all:of(lib.kind)).filter(i=>!q||q.split(/\s+/).every(w=>fold(i.title+' '+(i.x.author||i.x.by||'')+' '+(i.x.series||'')).includes(w))),list=(q?found:grouped(found)).sort(ORDER[prefs.order||'recent'][1]),live=q?list:list.filter(i=>!i.done),done=q?[]:list.filter(i=>i.done);
     const rows=!!q||!!prefs.rows;for(const n of ['fullgrid','fulldone']){$(n).classList.toggle('rows',rows);$(n).classList.toggle('wide',lib.kind==='video')}
     fill($('fullgrid'),live);fill($('fulldone'),done);$('donebox').hidden=!done.length;$('donebox').firstElementChild.textContent=(lib.kind==='video'?'Watched':'Finished')+' · '+done.length;if(!live.length&&done.length)$('donebox').open=true;
-    $('fullnote').textContent=q?list.length?list.length+(list.length===1?' result':' results'):'Nothing in your library matches.':'';$('tools').hidden=!!q;$('asrows').textContent=prefs.rows?'Show as grid':'Show as list';$('order').value=prefs.order||'recent'}}
+    $('fullnote').textContent=q?list.length?list.length+(list.length===1?' result':' results'):'Nothing in your library matches.':'';$('tools').hidden=!!q;$('asrows').hidden=!!prefs.compact;$('asrows').textContent=prefs.rows?'Show as grid':'Show as list';$('order').value=prefs.order||'recent'}}
 /* One redraw at a time; extra requests while one runs become a single follow-up. */
 let painting=null,queued=null;
 function renderLibrary(){return queued||(queued=(painting||Promise.resolve()).catch(()=>{}).then(()=>{painting=queued;queued=null;return paint()}))}
@@ -78,7 +78,8 @@ $('order').append(...Object.keys(ORDER).map(k=>{const o=el('option',ORDER[k][0])
 $('asrows').onclick=()=>{prefs.rows=!prefs.rows;applyPrefs();showLibrary()};
 $('lfind').onclick=()=>{lib.find=!lib.find;$('lbox').hidden=!lib.find;$('lfind').setAttribute('aria-pressed',lib.find);if(lib.find)$('lq').focus();else{$('lq').value=lib.q='';showLibrary()}};
 $('lq').oninput=()=>{lib.q=$('lq').value;showLibrary()};$('lq').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
-$('lmore').onclick=()=>{const a=el('button','Names and thumbnails','item'),b=el('button','Storage','item');a.onclick=()=>lookSheet();b.onclick=()=>storageSheet();sheet('Library options',a,b)};
+const setView=()=>document.documentElement.classList.toggle('compact',!!prefs.compact);setView();
+$('lmore').onclick=()=>{const a=el('button','Names and thumbnails','item'),b=el('button','Storage','item');a.onclick=()=>lookSheet();b.onclick=()=>storageSheet();const v=two([['Comfortable',false],['Compact',true]],!!prefs.compact,x=>{prefs.compact=x;applyPrefs();setView();showLibrary()});v.setAttribute('role','group');v.setAttribute('aria-label','Library view');v.style.margin='6px 0 12px';sheet('Library options',el('h3','View'),v,a,b)};
 const allVideos=()=>db(['videos'],'readonly',t=>t.objectStore('videos').getAll());
 const two=(opts,now,set)=>{const s=el('div',null,'seg'),bs=opts.map(([t,v])=>{const b=el('button',t);b.setAttribute('aria-pressed',v===now);b.onclick=()=>{set(v);bs.forEach((x,i)=>x.setAttribute('aria-pressed',opts[i][1]===v))};return b});s.append(...bs);return s};
 async function lookSheet(){
