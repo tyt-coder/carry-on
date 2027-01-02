@@ -95,7 +95,7 @@ async function readRendered(url,say){if(!prefs.reader)throw new NeedReader();con
 /* Can the app itself fetch this file? Many sites only allow their own pages to. */
 async function tryFile(u){const stream=async()=>{const i=await streamInfo(u);return {dur:i.dur,options:i.options}};if(/\.m3u8/i.test(u))return stream();
   const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);try{const r=await fetch(u,{signal:c.signal});if(/mpegurl/i.test(r.headers.get('content-type')||''))return await stream();if(!r.ok||/text\/|json/.test(r.headers.get('content-type')||''))throw Error('refused');return {dur:0,options:[{url:u,size:+r.headers.get('content-length')||0,height:0,type:typeOf(u)}]}}finally{clearTimeout(t);c.abort()}}
-function saveByHand(list){const ol=el('ol'),out=[el('p','Found it, but this site does not let other apps download the file directly. You can still save it yourself:'),ol];for(const t of ['Open the video with the button below.','Tap Share, then Save to Files.','Come back, tap + and choose Video file.'])ol.append(el('li',t));
+function saveByHand(list){const ol=el('ol'),out=[el('p','Found it, but this site does not let other apps download the file directly. You can still save it yourself:'),ol];for(const t of ['Open the video with the button below.','Tap Share, then Save to Files.','Come back, tap Add and choose Video file.'])ol.append(el('li',t));
   list.slice(0,3).forEach((u,i)=>{const a=el('a',list.length>1?'Open video '+(i+1):'Open the video','main linkbtn');a.href=u;a.target='_blank';a.rel='noopener noreferrer';out.push(a)});return out}
 /* An address that is known to be the video itself. */
 async function directVideo(u,title){const box=el('div'),host=new URL(u).hostname.replace(/^www\./,'');title||='Video from '+host;box.append(el('p',host,'sub'),el('div',null,'working'),el('p','Checking the video…','hint'));sheet(title,box);
@@ -120,7 +120,7 @@ function finder(){
 const bookmark=()=>'javascript:'+encodeURIComponent('('+finder.toString().replace(/\n\s*/g,' ')+')()');
 function tapHelp(){const c=el('button','Copy the bookmark code','main'),ol=(...t)=>{const o=el('ol');for(const x of t)o.append(el('li',x));return o};
   c.onclick=async()=>{try{await navigator.clipboard.writeText(bookmark());c.textContent='Copied'}catch{toast('Copying was blocked. Try again.')}};
-  sheet('Videos that load after a tap',el('p','Some pages reveal the video only once you press play. A small Safari bookmark can read its address at that moment. It runs only when you tap it and sends nothing anywhere.'),el('h3','Set up once'),c,ol('In Safari, open any page. Tap Share, then Add Bookmark. Name it Find video and save.','Open your bookmarks, tap Edit, then Find video.','Delete its address, paste the code, and tap Done.'),el('h3','Each time'),ol('Open the page in Safari and press play.','When it starts, leave full screen.','Open your bookmarks and tap Find video.','Tap Copy video address, come back here, tap + and paste it in the link box.'))}
+  sheet('Videos that load after a tap',el('p','Some pages reveal the video only once you press play. A small Safari bookmark can read its address at that moment. It runs only when you tap it and sends nothing anywhere.'),el('h3','Set up once'),c,ol('In Safari, open any page. Tap Share, then Add Bookmark. Name it Find video and save.','Open your bookmarks, tap Edit, then Find video.','Delete its address, paste the code, and tap Done.'),el('h3','Each time'),ol('Open the page in Safari and press play.','When it starts, leave full screen.','Open your bookmarks and tap Find video.','Tap Copy video address, come back here, tap Add and paste it in the box.'))}
 async function pageVideo(url){
   const box=el('div'),note=el('p','Looking for the video on that page…','hint');note.setAttribute('role','status');box.append(el('p',hostOf(url),'sub'),el('div',null,'working'),note);sheet('Finding the video',box);const say=m=>note.textContent=m;let d;
   try{d=await findOnPage(url,say)}catch(e){if(!box.isConnected)return;if(e instanceof NeedReader){const ok=el('button','Allow and continue','main');ok.onclick=()=>{prefs.reader=true;applyPrefs();pageVideo(url)};return box.replaceChildren(el('p','Most sites stop apps from reading their pages directly. Carry-On can use Jina Reader, a free outside service, to open the page for you. It sees the page address, but not your library. Avoid private or login-only links.'),ok)}box.replaceChildren(el('p',navigator.onLine?'That page could not be opened. It may need a login, or block outside readers.':'You are offline.'),retry(url));return}
@@ -139,10 +139,10 @@ async function pageVideo(url){
 const LOCKED=/(^|\.)(youtube\.com|youtu\.be|netflix\.com|bilibili\.com|b23\.tv|iq(iyi)?\.com|youku\.com|v\.qq\.com|disneyplus\.com|primevideo\.com|tiktok\.com|douyin\.com|instagram\.com|facebook\.com|vimeo\.com|viu\.com)$/i;
 const isVideoLink=t=>{try{const u=new URL(t);return /\.(m3u8|mp4|m4v|mov|webm)$/i.test(u.pathname)||/^#carryon=/.test(u.hash)||/^\/(w|videos\/(watch|embed))\/[\w-]{20,}/.test(u.pathname)||/images\.nasa\.gov$/.test(u.hostname)||LOCKED.test(u.hostname)}catch{return false}};
 /* When something goes wrong, the address stays in the box so it can be fixed. */
-const retry=u=>{const b=el('button','Try another link','ghost');b.style.marginTop='14px';b.onclick=()=>addSheet(u);return b};
+const retry=u=>{const b=el('button','Try another link','ghost');b.style.marginTop='14px';b.onclick=()=>addPage(u);return b};
 async function openVideoLink(text){
   let u;try{u=new URL(linkIn(text)||text)}catch{return toast('That does not look like a web address.')}let m;
-  if(LOCKED.test(u.hostname))return sheet('This site doesn’t allow it',el('p',u.hostname.replace(/^www\./,'')+' does not let other apps download its videos. For flights, use the download button in its own app.'),el('p','If you already have the video as a file, add it from Library with the + button.'),retry(text));
+  if(LOCKED.test(u.hostname))return sheet('This site doesn’t allow it',el('p',u.hostname.replace(/^www\./,'')+' does not let other apps download its videos. For flights, use the download button in its own app.'),el('p','If you already have the video as a file, tap Add, then Video file.'),retry(text));
   if(m=/^#carryon=(.*)$/.exec(u.hash)){u.hash='';let t='';try{t=decodeURIComponent(m[1]).trim()}catch{}return directVideo(u.href,t)}
   if(/archive\.org$/.test(u.hostname)&&(m=/\/(?:details|download|embed)\/([^\/?#]+)/.exec(u.pathname)))return videoSheet({src:'ia',id:decodeURIComponent(m[1]),title:decodeURIComponent(m[1]),img:'https://archive.org/services/img/'+m[1]});
   if(/images\.nasa\.gov$/.test(u.hostname)&&(m=/\/details[\/-]([^?#]+)/.exec(u.pathname)))return videoSheet({src:'nasa',id:decodeURIComponent(m[1]),title:decodeURIComponent(m[1]),by:'NASA'});
@@ -159,11 +159,11 @@ async function videoPages(box,note,load){const p=el('p','Searching…','hint'),u
   const run=async()=>{more.disabled=true;try{const r=await load(at);at=r.next;const f=r.items.filter(x=>!seen.has(x.id)&&seen.add(x.id));n+=f.length;ul.append(...f.map(videoRow));p.textContent=n?note:'Nothing found here.';more.hidden=!at;more.textContent='Show more'}catch(e){n?toast('Could not load more.'):p.textContent=navigator.onLine?'Not available right now.':'You are offline.';more.hidden=false;more.textContent='Try again'}more.disabled=false};
   more.onclick=run;await run()}
 let vmode=false;
-function videoSearch(){const q=$('q').value.trim(),box=$('vout');box.replaceChildren();box._q=q;if(!q)return;const u=/https?:|^\S+\.\S+\//i.test(q)&&linkIn(q);if(u)return openVideoLink(u);
+function videoSearch(){const q=$('q').value.trim(),box=$('vout');box.replaceChildren();box._q=q;if(!q)return;
   for(const [n,[note,f]] of Object.entries(VSOURCES)){const d=el('div');d.append(el('h2',n));box.append(d);videoPages(d,note,at=>f(q,at))}}
 /* The same words are kept when switching between books and videos. */
-function setMode(v){vmode=v;$('modes').classList.toggle('right',v);$('bookside').hidden=v;$('videoside').hidden=!v;$('mBooks').setAttribute('aria-pressed',!v);$('mVideos').setAttribute('aria-pressed',v)}
-$('mBooks').onclick=()=>{setMode(false);slideIn($('bookside'),'from-l');if(catalog)search()};$('mVideos').onclick=()=>{setMode(true);slideIn($('videoside'),'from-r');clearTimeout(typing);if($('vout')._q!==$('q').value.trim())videoSearch()};
+function setMode(v){vmode=v;$('modes').classList.toggle('right',v);drawAdd();$('mBooks').setAttribute('aria-pressed',!v);$('mVideos').setAttribute('aria-pressed',v)}
+$('mBooks').onclick=()=>{setMode(false);slideIn($('bookside'),'from-l');if(catalog)search()};$('mVideos').onclick=()=>{setMode(true);slideIn($('videoside'),'from-r');clearTimeout(typing);if(words()&&$('vout')._q!==$('q').value.trim())videoSearch()};
 
 /* ---------- choosing what to download ---------- */
 async function videoSheet(x){

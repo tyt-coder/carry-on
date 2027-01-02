@@ -4,7 +4,7 @@ A personal ebook reader for the iPhone Home Screen that works offline.
 
 - **中文:** 88 Chinese books: classics, modern writers, poetry, and world classics in Chinese translation (林紓, 魯迅, 朱生豪, 嚴復 and others). Every Chinese book can be read in 简体 or 繁體.
 - **Get:** Of the built-in picks, 168 books are stored in this repository, so they always work. The other 47 are fetched from Chinese Wikisource.
-- **Adding things:** the Add button is the one way in. Paste a blog, video or web page link, type a title to search free libraries, or pick an ebook or video file from the phone.
+- **Adding things:** the Add page is the one way in. Paste a blog, video or web page link, type a title to search free libraries, or pick an ebook or video file from the phone.
 - **Search online:** type a title in Add, then tap Search books. It searches the 265 built-in picks and these free libraries, with a button for more results. Simplified searches also find traditional titles. You can also paste a Gutenberg, Internet Archive or Wikisource link.
 - **Blogs and web pages:** Add, then paste a link and tap Get the text. Saves public posts as a clean book. Search posts filters the list; Search the whole blog uses the blog's own search where it has one, and its archive pages.
 - **Videos:** type a title in Add, then tap Search videos. Finds free films, lectures and clips on Internet Archive (curated collections only), PeerTube sites, NASA and Wikimedia Commons, and keeps them on the phone for offline viewing. You can add your own MP4 or MOV files and SRT or VTT subtitles. The code is in `video.js`; edit `TUBES` there to change sites. Sites that forbid downloads, such as YouTube and Netflix, are not supported.
@@ -28,7 +28,7 @@ A personal ebook reader for the iPhone Home Screen that works offline.
   | Internet Archive | Library scans from before 1930 | Its public search and download service |
   | Wikisource | Free texts in many languages | Its public API |
 
-- **Save a blog or web page:** tap +, paste an address, and choose posts. They become one clean book without adverts, menus or pop-ups. Blogs that allow it are read directly; others go through [Jina Reader](https://jina.ai/reader), after asking once. Public pages only.
+- **Save a blog or web page:** tap Add, paste an address, and choose posts. They become one clean book without adverts, menus or pop-ups. Blogs that allow it are read directly; others go through [Jina Reader](https://jina.ai/reader), after asking once. Public pages only.
 - **Library:** also opens your own EPUB and TXT files, including Chinese TXT novels in UTF-8, GB or Big5, split into chapters. Copy-protected store books will not open.
 - **Reader:** tap the edges to turn pages and the middle for controls. Remembers your place, saves quotes, shows time left, and has four themes.
 
