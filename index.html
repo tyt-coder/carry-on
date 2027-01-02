@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <title>Carry-On</title>
-<meta name="claude:search" content="Carry-On is a personal offline reader for English and Chinese books, blogs and free videos. It saves blogs, videos and ebooks to the device, searches free libraries, and remembers your place and saved quotes. Similar to Kindle.">
+<link rel="manifest" href="manifest.json">
 <style>
 @font-face{font-family:"Young Serif";src:url(young-serif.woff) format("woff");font-display:swap}
 :root{--bg:#fff;--panel:#fff;--tint:#f2f4f7;--ink:#15202e;--soft:#5a6677;--line:#e2e6eb;--accent:#bf321e;--onaccent:#fff;--size:19px;--lead:1.62;
@@ -183,6 +183,7 @@ dialog.full{inset:0 0 auto;margin:0 auto;max-width:720px;height:calc(100dvh - va
 .bloglook{position:sticky;top:60px;z-index:3;background:var(--panel);padding:10px 0 4px}.bloglook .clr.f{margin:0}.bloglook .chips{margin:0 -20px;padding:10px 20px 6px}.bloglook select{flex:none;max-width:min(38vw,190px);border:1px solid var(--line);border-radius:22px;background:var(--bg);padding:0 12px;min-height:42px}.bloglook select[hidden]{display:none}
 .blogcount{margin:0 0 8px;font-variant-numeric:tabular-nums}.bar.thin{height:3px;transition:opacity .3s}.bar.thin i{transition:width .25s}.bar.thin.idle{opacity:0}.blognote{margin:6px 0 0}.blognote:empty{display:none}#dc .picks .pick span span{display:inline}#dc .pick small{display:block;font-size:13px;margin-top:2px}.pick mark{background:#f2c94c;color:#15202e;border-radius:2px}
 .full .bloglist{min-height:calc(100dvh - 350px - var(--kb,0px))}.blogfoot{position:sticky;bottom:calc(-26px - var(--end));z-index:3;display:flex;gap:10px;background:var(--panel);border-top:1px solid var(--line);margin:14px -20px calc(-26px - var(--end));padding:12px 20px calc(12px + var(--end))}.full .blogfoot{bottom:0}.blogfoot .main{flex:1}.blogfoot button{white-space:nowrap}.onepage{padding-bottom:18px;margin-bottom:16px;border-bottom:1px solid var(--line)}.blogfoot .main:disabled{opacity:.45}
+#update{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--tint);border-radius:16px;padding:10px 10px 10px 16px;margin-top:14px;font-weight:600}#update[hidden]{display:none}#dc>.hint[role=status]+.main{margin-top:12px}.news{padding-left:20px;margin:6px 0 18px}.news li{margin:6px 0;line-height:1.45}#dc .item .sub{display:block;margin-top:2px}
 /* highlights */
 #mark{background:#fff;color:#15202e;font-weight:600;font-variant-numeric:tabular-nums}#mark.on{background:var(--accent);color:#fff;border-color:var(--accent)}#cliptip{font-size:14px;color:#b9c2ce;text-align:center;margin:10px 24px 0}
 #reelbar{padding:12px 16px 0}#segs{display:flex;gap:4px}#segs button{flex:1 1 0;min-width:8px;min-height:28px;padding:11px 0}#segs button::before{content:none}#segs i{display:block;height:6px;border-radius:3px;background:#fff}#segs button{background:linear-gradient(#fff3,#fff3) center/100% 6px no-repeat;border-radius:3px}.segrow{display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px}.segrow span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.segrow button{font-size:28px;min-width:48px}
@@ -212,8 +213,9 @@ dialog.full{inset:0 0 auto;margin:0 auto;max-width:720px;height:calc(100dvh - va
 </head>
 <body>
 <main id="library" class="screen">
-  <div class="head"><h1>Library</h1><div class="tops"><button class="round" id="lfind" aria-label="Search your library" hidden><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button><button class="round" id="lmore" aria-label="Library options" hidden><svg viewBox="0 0 24 24" style="stroke-width:3"><path d="M6 12h0M12 12h0M18 12h0"/></svg></button></div></div>
+  <div class="head"><h1>Library</h1><div class="tops"><button class="round" id="lfind" aria-label="Search your library" hidden><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button><button class="round" id="lmore" aria-label="Library options"><svg viewBox="0 0 24 24" style="stroke-width:3"><path d="M6 12h0M12 12h0M18 12h0"/></svg></button></div></div>
   <p class="hint" id="status" role="status">Preparing for offline use…</p>
+  <div id="update" role="status" hidden><span></span><button class="main">Restart</button></div>
   <div id="lbox" hidden><input id="lq" type="search" class="field" placeholder="Search your library" aria-label="Search your library" autocomplete="off" enterkeyhint="search"></div>
   <div class="chips" id="kinds" role="group" aria-label="Show" hidden></div>
   <div id="shelfarea">
@@ -233,7 +235,7 @@ dialog.full{inset:0 0 auto;margin:0 auto;max-width:720px;height:calc(100dvh - va
   <div class="findhead"><button id="fback" aria-label="Back to library"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><h1>Add</h1></div>
   <div class="find-box"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="q" type="search" placeholder="Paste a link or type a title" aria-label="Paste a link or type a title" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></div>
   <p class="hint" id="qnote" role="status"></p>
-  <div id="qacts" hidden><button id="getvideo"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg><span><b>Get the video</b>Keep it to watch offline</span></button><button id="gettext"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 11h14M5 16h9"/></svg><span><b>Get the text</b>Save a page or blog posts to read</span></button><button id="getbook" hidden><svg viewBox="0 0 24 24"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v18H7.5A2.5 2.5 0 0 1 5 18.500zM5 18.500A2.500 2.500 0 0 1 7.500 16H19"/></svg><span><b>Get the book</b>From this free library</span></button></div>
+  <div id="qacts" hidden><button id="getvideo"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg><span><b>Get the video</b>Keep it to watch offline</span></button><button id="gettext"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 11h14M5 16h9"/></svg><span><b>Get the text</b>Save a page or blog posts to read</span></button><button id="getbook" hidden><svg viewBox="0 0 24 24"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v18H7.5A2.5 2.5 0 0 1 5 18.5zM5 18.5A2.5 2.5 0 0 1 7.5 16H19"/></svg><span><b>Get the book</b>From this free library</span></button></div>
   <div id="addhome"><h2>From this phone</h2><button class="item" id="addbook">Ebook (EPUB or TXT)</button><button class="item" id="addvideo">Video file</button><h2>Help</h2><button class="item" id="addtap">Video only loads after a tap?</button></div>
   <div class="seg slide" id="modes" role="group" aria-label="What to find"><button id="mBooks" aria-pressed="true">Books</button><button id="mVideos" aria-pressed="false">Videos</button></div>
   <div id="bookside">
@@ -346,9 +348,9 @@ async function readEpub(buf,name){
   const enc=await z.text('META-INF/encryption.xml');
   if(enc&&tags(xml(enc),'EncryptionMethod').some(m=>!/idpf\.org|ns\.adobe\.com\/pdf\/enc#RC/.test(m.getAttribute('Algorithm')||'')))
     throw Error('This book is copy-protected, so only the store app it came from can open it.');
-  const opfPath=tags(xml(box),'rootfile')[0].getAttribute('full-path'),opf=xml(await z.text(opfPath));
+  const opfPath=tags(xml(box),'rootfile')[0]?.getAttribute('full-path'),pack=opfPath&&await z.text(opfPath);if(!pack)throw Error('This file is damaged or is not an EPUB.');const opf=xml(pack);
   const items=new Map(tags(opf,'item').map(i=>[i.getAttribute('id'),{path:resolve(opfPath,i.getAttribute('href'))[0],type:i.getAttribute('media-type')||'',props:i.getAttribute('properties')||''}]));
-  const spine=tags(opf,'itemref').map(r=>items.get(r.getAttribute('idref'))).filter(Boolean);
+  const spine=tags(opf,'itemref').map(r=>items.get(r.getAttribute('idref'))).filter(Boolean);if(!spine.length)throw Error('This file is damaged or is not an EPUB.');
   const index=new Map(spine.map((s,i)=>[s.path,i])),imgs=new Set(),chapters=[];
   for(const s of spine){
     const src=await z.text(s.path),out=document.implementation.createHTMLDocument('').createElement('div');
@@ -470,7 +472,7 @@ function manage(s){
     y.onclick=async()=>{await db(['books','state','files'],'readwrite',t=>{for(const n of ['books','state','files'])t.objectStore(n).delete(s.id)});$('dlg').close();showLibrary()};sheet('Remove “'+T(s.title)+'”?',p,y)};
   if(s.author){const m=el('button','Find more by '+T(s.author),'item');m.onclick=()=>openFind(s.author,false);nodes.push(m)}
   const ren=el('button','Rename','item');ren.onclick=()=>rename(s);
-  if(s.ext&&!window.claude)nodes.push(save);sheet(T(s.title),ren,...nodes,x)}
+  if(s.ext)nodes.push(save);sheet(T(s.title),ren,...nodes,x)}
 function rename(s,where='state'){
   const f=el('form'),t=el('input'),a=el('input'),ok=el('button','Save','main'),lt=el('label','Title','hint'),la=el('label',where==='state'?'Author':'From','hint'),by=where==='state'?'author':'by';
   t.value=T(s.title);a.value=T(s[by]);for(const [i,l] of [[t,lt],[a,la]]){i.className='field';i.maxLength=200;i.autocomplete='off';l.append(i)}
@@ -559,7 +561,7 @@ function tidyInputs(root){for(const i of root.querySelectorAll('input[type=searc
   const w=el('span',null,'clr'+(i.classList.contains('field')?' f':'')),x=el('button','✕','wipe'),on=document.activeElement===i;if(!i.placeholder)i.placeholder=' ';x.type='button';x.setAttribute('aria-label','Clear');
   x.onclick=e=>{e.preventDefault();i.value='';i.dispatchEvent(new Event('input',{bubbles:true}));i.focus()};i.replaceWith(w);w.append(i,x);
   if(on)i.focus()}}
-new MutationObserver(l=>{if(l.some(m=>m.addedNodes.length))tidyInputs(document.body)}).observe(document.body,{childList:true,subtree:true});tidyInputs(document.body);
+new MutationObserver(l=>{for(const m of l)for(const n of m.addedNodes)if(n.nodeType===1&&n.isConnected)tidyInputs(n.tagName==='INPUT'?n.parentNode:n)}).observe(document.body,{childList:true,subtree:true});tidyInputs(document.body);
 /* Sheets can be pulled down to close. */
 (()=>{const d=$('dlg');let y0=null,x0=0,dy=0,t0=0,live=false;const clear=()=>{d.style.transition=d.style.transform=d.style.opacity='';y0=null;live=false;dy=0};
   d.addEventListener('touchstart',e=>{if(d.classList.contains('full')||e.touches.length>1||e.target.closest('input,select,textarea,.shelf,.chips')||!(e.target.closest('.sheet>.head')||d.scrollTop<=0))return;y0=e.touches[0].clientY;x0=e.touches[0].clientX;t0=Date.now();dy=0;live=false},{passive:true});
@@ -648,13 +650,13 @@ function row(b,note,get=getBundled){const li=el('li'),m=el('div',null,'meta'),ac
 function chips(box,opts,now,pick){$(box).replaceChildren(...Object.keys(opts).map(k=>{const c=el('button',k);c.setAttribute('aria-pressed',k===now);c.onclick=()=>pick(k);return c}))}
 async function showFind(){try{await Promise.all([refresh(),loadCatalog(),loadScript()]);return true}catch{toast('The book list could not be loaded. Connect and try again.');return false}}
 /* Opens the Add page with the words already filled in. */
-async function openFind(words,films){$('dlg').open&&$('dlg').close();$('q').value=words;setMode(films);places.D=0;const ok=await tab('D');if($('q').value!==words)return;if(films)return videoSearch();if(ok){search();if(!window.claude)online()}}
+async function openFind(words,films){$('dlg').open&&$('dlg').close();$('q').value=words;setMode(films);places.D=0;const ok=await tab('D');if($('q').value!==words)return;if(films)return videoSearch();if(ok){search();online()}}
 function search(){const q=$('q').value.trim();$('results').hidden=!q;if(!q)return;
   const norm=s=>plainZh(String(s||'')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),ts=norm(q).split(/\s+/);
   const hits=catalog.map(b=>{const t=norm(b.title+' '+(b.en||'')),a=norm([b.author,b.translator,b.by].join(' ')),o=norm([b.genres,b.subjects,b.summary,b.about].join(' '));let n=0;
     for(const w of ts){const s=t.includes(w)?4:a.includes(w)?3:o.includes(w)?1:0;if(!s)return null;n+=s}return {b,n}}).filter(Boolean).sort((x,y)=>y.n-x.n).slice(0,20);
-  $('hits').replaceChildren(...hits.map(h=>row(h.b)));$('net').hidden=!!window.claude;
-  if(q!==asked){$('web').replaceChildren();asked='';$('online').textContent='Search online';clearTimeout(typing);if(!window.claude&&!/^https?:/i.test(q)&&q.length>(/[\u4e00-\u9fff]/.test(q)?1:2))typing=setTimeout(online,1000)}}
+  $('hits').replaceChildren(...hits.map(h=>row(h.b)));
+  if(q!==asked){$('web').replaceChildren();asked='';$('online').textContent='Search online';clearTimeout(typing);if(!/^https?:/i.test(q)&&q.length>(/[\u4e00-\u9fff]/.test(q)?1:2))typing=setTimeout(online,1000)}}
 $('q').oninput=()=>{clearTimeout(typing);drawAdd();const w=words();if(!w){asked='';$('web').replaceChildren();$('vout').replaceChildren();$('vout')._q='';return}
   if(!vmode){if(catalog)search();else showFind().then(ok=>ok&&words()===w&&!vmode&&search())}else if(w!==$('vout')._q&&w.length>(/[\u4e00-\u9fff]/.test(w)?1:2))typing=setTimeout(videoSearch,1000)};
 
@@ -818,7 +820,8 @@ Object.assign(SOURCES,{
    Pages are read directly where the site allows it. Otherwise, with permission, through Jina Reader (r.jina.ai).
    Only public pages: no cookies or logins are ever sent. */
 const hostOf=u=>new URL(u).hostname.replace(/^www\./,''),sleep=ms=>new Promise(r=>setTimeout(r,ms));
-let viaReader=false;const direct=new Map();
+/* Per site: whether it lets this app read it directly, and how its last page actually arrived. */
+const direct=new Map(),cameBy=new Map(),viaReader=u=>cameBy.get(new URL(u).host)==='reader';
 class NeedReader extends Error{}
 class GoneError extends Error{}
 /* Jina Reader allows about 20 pages a minute for free. Pages go out together, up to eight at once, until that is used up. */
@@ -828,8 +831,8 @@ function readerPump(){const r=reader,now=Date.now();clearTimeout(r.timer);r.wait
 const readerTurn=(first,alive)=>new Promise((ok,no)=>{reader.wait[first?'unshift':'push']({ok,no,alive});readerPump()}),readerDone=()=>{reader.busy--;readerPump()};
 async function webGet(url,wait=()=>{},{first=false,alive=()=>true}={}){
   const host=new URL(url).host;
-  if(direct.get(host)!==false&&(location.protocol==='http:'||/^https:/.test(url)))try{const r=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout?.(12000)});direct.set(host,true);if(r.ok){viaReader=false;const buf=await r.arrayBuffer(),cs=/charset=["']?([\w-]+)/i.exec((r.headers.get('content-type')||'')+new TextDecoder('latin1').decode(buf.slice(0,2000)))?.[1];try{return new TextDecoder(cs||'utf-8').decode(buf)}catch{return decodeText(buf)}}if(r.status===404||r.status===410)throw new GoneError('That page could not be read.')}catch(e){if(e instanceof GoneError)throw e;if(navigator.onLine&&!direct.get(host))direct.set(host,false)}
-  if(!navigator.onLine)throw Error('You are offline.');if(!prefs.reader)throw new NeedReader();viaReader=true;
+  if(direct.get(host)!==false&&(location.protocol==='http:'||/^https:/.test(url)))try{const r=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout?.(12000)});direct.set(host,true);if(r.ok){cameBy.set(host,'direct');const buf=await r.arrayBuffer(),cs=/charset=["']?([\w-]+)/i.exec((r.headers.get('content-type')||'')+new TextDecoder('latin1').decode(buf.slice(0,2000)))?.[1];try{return new TextDecoder(cs||'utf-8').decode(buf)}catch{return decodeText(buf)}}if(r.status===404||r.status===410)throw new GoneError('That page could not be read.');if(r.status===401||r.status===403)direct.set(host,false)}catch(e){if(e instanceof GoneError)throw e;if(navigator.onLine&&!direct.get(host))direct.set(host,false)}
+  if(!navigator.onLine)throw Error('You are offline.');if(!prefs.reader)throw new NeedReader();cameBy.set(host,'reader');
   for(let i=0;i<4;i++){await readerTurn(first||i>0,alive);let r;
     try{r=await fetch('https://r.jina.ai/'+url,{headers:{'x-return-format':'html'},signal:AbortSignal.timeout?.(60000)});if(r.ok)return await r.text()}catch{if(i<1)continue;throw Error('That page did not respond.')}finally{readerDone()}
     if(r.status===429){wait('Pausing, the reader is busy…');reader.hold=Date.now()+12000;continue}
@@ -937,16 +940,12 @@ function sourceBar(){chips('srcs',{'All sources':1,...Object.fromEntries(Object.
 $('wsel').append(...Object.keys(LANGS).map(k=>{const o=el('option',LANGS[k]);o.value=k;return o}));$('wsel').value=wlang;
 $('wsel').onchange=()=>{wlang=$('wsel').value;try{localStorage.setItem('carry-on-wiki',wlang)}catch{}};
 sourceBar();
-
-/* ---------- offline ---------- */
-if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>$('status').textContent='Ready to use offline').catch(()=>$('status').textContent='Offline mode isn’t set up. Check that sw.js was uploaded.');
-else if(window.claude)$('status').textContent='Preview: needs a connection to open';
-else $('status').textContent='Offline mode works once this is hosted on GitHub Pages.';
 </script>
 <script src="stream.js"></script>
 <script src="video.js"></script>
 <script src="clips.js"></script>
 <script src="blog.js"></script>
 <script src="library.js"></script>
+<script src="version.js"></script>
 </body>
 </html>

@@ -8,7 +8,9 @@ const vclear=id=>db(['vparts'],'readwrite',t=>t.objectStore('vparts').delete(VKE
 const partKey=(id,n)=>id+'#'+String(n).padStart(6,'0');
 const putPart=(id,n,data)=>db(['vparts'],'readwrite',t=>t.objectStore('vparts').put({id:partKey(id,n),data}));
 /* Reads one piece per request so nothing large is loaded: each piece is only a pointer to data on the phone. */
-async function vblob(v){const keys=await db(['vparts'],'readonly',t=>t.objectStore('vparts').getAllKeys(VKEY(v.id))),parts=[];for(const k of keys)parts.push((await db(['vparts'],'readonly',t=>t.objectStore('vparts').get(k))).data);return new Blob(parts,{type:v.type||'video/mp4'})}
+/* Reads every piece in one pass over the database, in order */
+const piecesIn=range=>{const out=[];return db(['vparts'],'readonly',t=>{const r=t.objectStore('vparts').openCursor(range);r.onsuccess=()=>{const c=r.result;if(c){out.push(c.value.data);c.continue()}}}).then(()=>out)};
+const vblob=async v=>new Blob(await piecesIn(VKEY(v.id)),{type:v.type||'video/mp4'});
 const sizeOf=n=>!n?'':n>=1e9?(n/1e9).toFixed(1)+' GB':n>=1e6?Math.round(n/1e6)+' MB':Math.max(1,Math.round(n/1e3))+' KB';
 const clock=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x};
 const secs=t=>{const p=String(t||'').trim();if(/^\d+(\.\d+)?$/.test(p))return +p;return /^\d+(:\d+){1,2}$/.test(p)?p.split(':').reduce((a,x)=>a*60+ +x,0):0};
@@ -85,13 +87,13 @@ async function findOnPage(url,say){
   const first=linksIn(await webGet(url,say),url),all=new Map(first.found);let locked='',tube=null;
   /* Nothing in the plain page: ask the reader, which runs the page's scripts first. */
   const again=async u=>{const t=await readRendered(u,say);return linksIn(t,u)};
-  let here=first;if(!all.size&&!viaReader)try{here=await again(url);for(const [u,w] of here.found)all.set(u,w)}catch(e){if(e instanceof NeedReader)throw e}
+  let here=first;if(!all.size&&!viaReader(url))try{here=await again(url);for(const [u,w] of here.found)all.set(u,w)}catch(e){if(e instanceof NeedReader)throw e}
   const look=async(frames,depth)=>{for(const f of frames.slice(0,4)){if(LOCKED.test(f.hostname)||/youtube-nocookie\.com$/.test(f.hostname)){locked||=f.hostname.replace(/^www\./,'');continue}if(/^\/videos\/embed\//.test(f.pathname)){tube=f;return}
     for(const k of linksIn('"'+f.href+'"',f.href).found.keys())if(k!==f.href)all.set(k,4);if(all.size)return;
     say('Looking inside the player…');try{const t=await webGet(f.href,say),g=linksIn(t,f.href);for(const [u,w] of g.found)all.set(u,w);if(!all.size&&depth<2)await look(g.frames,depth+1)}catch(e){if(e instanceof NeedReader)throw e}if(all.size)return}};
   if(!all.size)await look(here.frames.length?here.frames:first.frames,1);
   return {list:[...all].sort((a,b)=>b[1]-a[1]).map(x=>x[0]).slice(0,12),locked,tube,title:here.title||first.title,img:here.img||first.img,blob:here.blob}}
-async function readRendered(url,say){if(!prefs.reader)throw new NeedReader();const was=viaReader;say('Letting the page load…');await readerTurn(true,()=>true);let r;try{r=await fetch('https://r.jina.ai/'+url,{headers:{'x-return-format':'html'},signal:AbortSignal.timeout?.(60000)})}finally{readerDone()}viaReader=was;if(!r.ok)throw Error('That page could not be read.');return r.text()}
+async function readRendered(url,say){if(!prefs.reader)throw new NeedReader();say('Letting the page load…');await readerTurn(true,()=>true);let r;try{r=await fetch('https://r.jina.ai/'+url,{headers:{'x-return-format':'html'},signal:AbortSignal.timeout?.(60000)})}finally{readerDone()}if(!r.ok)throw Error('That page could not be read.');return r.text()}
 /* Can the app itself fetch this file? Many sites only allow their own pages to. */
 async function tryFile(u){const stream=async()=>{const i=await streamInfo(u);return {dur:i.dur,options:i.options}};if(/\.m3u8/i.test(u))return stream();
   const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);try{const r=await fetch(u,{signal:c.signal});if(/mpegurl/i.test(r.headers.get('content-type')||''))return await stream();if(!r.ok||/text\/|json/.test(r.headers.get('content-type')||''))throw Error('refused');return {dur:0,options:[{url:u,size:+r.headers.get('content-length')||0,height:0,type:typeOf(u)}]}}finally{clearTimeout(t);c.abort()}}
@@ -239,7 +241,7 @@ $('vfile').onchange=async e=>{const files=[...e.target.files];e.target.value='';
 
 /* ---------- thumbnails: an emoji, a short word or a simple icon instead of a scene ---------- */
 const EMOJI=[...'🎬🍿🎥📺🎞️🎭😂😱😍🥷🕵️👻🚀🌍✈️🏔️🏝️🏛️📚🎓🧠🔬💻🎵⚽🏎️🍜🐱🐼🌸⭐❤️'.matchAll(/\p{Extended_Pictographic}\ufe0f?/gu)].map(m=>m[0]);
-const ICONS={play:'<path d="M8 5v14l11-7z"/>',film:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v14M16 5v14M3 10h5M3 14h5M16 10h5M16 14h5"/>',star:'<path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.200 9.400l6.100-.8z"/>',heart:'<path d="M12 20S4 15 4 9.200A4.200 4.200 0 0 1 12 7a4.200 4.200 0 0 1 8 2.200C20 15 12 20 12 20z"/>',book:'<path d="M12 6c-2-1.500-5-2-8-1.500v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500v-13c-3-.5-6 0-8 1.500zM12 6v13"/>',music:'<path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',bulb:'<path d="M9 18h6M10 21h4M8.500 15A6 6 0 1 1 15.500 15c-.6.600-.9 1.500-1 3h-5c-.1-1.500-.4-2.400-1-3z"/>'};
+const ICONS={play:'<path d="M8 5v14l11-7z"/>',film:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v14M16 5v14M3 10h5M3 14h5M16 10h5M16 14h5"/>',star:'<path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.2 9.400l6.1-.8z"/>',heart:'<path d="M12 20S4 15 4 9.200A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 8 2.200C20 15 12 20 12 20z"/>',book:'<path d="M12 6c-2-1.5-5-2-8-1.500v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.500v-13c-3-.5-6 0-8 1.500zM12 6v13"/>',music:'<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',bulb:'<path d="M9 18h6M10 21h4M8.5 15A6 6 0 1 1 15.5 15c-.6.6-.9 1.5-1 3h-5c-.1-1.5-.4-2.4-1-3z"/>'};
 const TINTS=['#26436e','#1f3350','#2c4f52','#3f6b3a','#8a5a1a','#a33a24','#7a2b4b','#433a63','#3a3f47'];
 const isEmoji=t=>/\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u.test(t);
 const shortMark=t=>{t=t.trim();const g=window.Intl?.Segmenter?[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(t)].map(x=>x.segment):[...t];return g[0]&&isEmoji(g[0])?g[0]:g.slice(0,4).join('')};

@@ -13,6 +13,7 @@ async function readMovie(blob){
   for(const k of atoms(moov,mb.s,mb.e))if(k.t==='trak'){const th=inside(moov,k,'tkhd'),id=d.getUint32(th.s+(moov[th.s]?20:12)),t=init.get(id);if(!t||out[t.type])continue;const st=inside(moov,k,'mdia','minf','stbl'),el=inside(moov,k,'edts','elst');
     t.mat=moov.slice(th.e-44,th.e-8);t.shift=0;if(el){const v=moov[el.s],n=d.getUint32(el.s+4);let q=el.s+8,wait=0;for(let i=0;i<n;i++){const dur=v?d.getUint32(q)*4294967296+d.getUint32(q+4):d.getUint32(q),hi=v?d.getInt32(q+8):d.getInt32(q+4),m=v?hi<0?-1:hi*4294967296+d.getUint32(q+12):hi;q+=v?20:12;if(m<0)wait+=dur/scale;else{t.shift=wait*t.scale-m;break}}}
     const box=n=>inside(moov,st,n),u=o=>d.getUint32(o),sz=box('stsz'),n=sz?u(sz.s+8):0;t.n=n;
+    if(n&&!(box('stts')&&box('stsc')&&(box('stco')||box('co64'))))throw new CutError('This video’s index is damaged, so parts cannot be cut from it.');
     if(n){t.size=new Uint32Array(n);const fixed=u(sz.s+4);for(let i=0;i<n;i++)t.size[i]=fixed||u(sz.s+12+i*4);
       t.dts=new Float64Array(n);const ts=box('stts');let i=0,x=0;for(let e=0,c=u(ts.s+4);e<c;e++){const k2=u(ts.s+8+e*8),dd=u(ts.s+12+e*8);for(let j=0;j<k2&&i<n;j++){t.dts[i++]=x;x+=dd}t.step=dd}
       t.cts=new Int32Array(n);const ct=box('ctts');if(ct){i=0;for(let e=0,c=u(ct.s+4);e<c;e++){const k2=u(ct.s+8+e*8),o=d.getInt32(ct.s+12+e*8);for(let j=0;j<k2&&i<n;j++)t.cts[i++]=o}}
@@ -40,7 +41,7 @@ async function runCut(blob,plan,save,tell){await save(plan.head);const all=plan.
 
 /* ---------- storage: a highlights video is one record, its parts live under its own id ---------- */
 const clipKey=(id,c,n)=>id+'#c'+c+'-'+String(n).padStart(6,'0'),clipRange=(id,c)=>IDBKeyRange.bound(id+'#c'+c+'-',id+'#c'+c+'-~');
-async function clipBlob(id,c){const keys=await db(['vparts'],'readonly',t=>t.objectStore('vparts').getAllKeys(clipRange(id,c.cid))),parts=[];for(const k of keys)parts.push((await db(['vparts'],'readonly',t=>t.objectStore('vparts').get(k))).data);return new Blob(parts,{type:c.type})}
+const clipBlob=async(id,c)=>new Blob(await piecesIn(clipRange(id,c.cid)),{type:c.type});
 const dropClip=(id,cid)=>db(['vparts'],'readwrite',t=>t.objectStore('vparts').delete(clipRange(id,cid)));
 const sumUp=r=>{r.dur=r.reel.reduce((n,c)=>n+c.len,0);r.size=r.got=r.reel.reduce((n,c)=>n+c.size,0);return r};
 const recOf=async id=>pv?.id===id?pv:jobs.get(id)?.v||await vget(id);

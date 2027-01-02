@@ -58,7 +58,7 @@ function drawNow(all){
 async function paint(){
   const [b,v]=await Promise.all([states(),db(['videos'],'readonly',t=>t.objectStore('videos').getAll())]),all=[...b.map(x=>entry(x)),...v.map(x=>entry(x,true))].sort((a,z)=>z.opened-a.opened),of=k=>all.filter(i=>i.type===k),have=Object.keys(KINDS).filter(k=>of(k).length);
   $('empty').hidden=!!all.length;if(!all.length&&!$('fan').childElementCount)$('fan').replaceChildren(...[{title:'浮生六記',author:'沈復'},{id:'jules-verne_around-the-world-in-eighty-days_george-makepeace-towle',title:'Around the World in Eighty Days',author:'Jules Verne',lang:'en'},{title:'西遊記',author:'吳承恩'}].map(coverOf));
-  if(lib.kind!=='all'&&!have.includes(lib.kind))lib.kind='all';$('lmore').hidden=$('lfind').hidden=!all.length;const q=fold(lib.q.trim()),home=lib.kind==='all'&&!q;
+  if(lib.kind!=='all'&&!have.includes(lib.kind))lib.kind='all';$('lfind').hidden=!all.length;const q=fold(lib.q.trim()),home=lib.kind==='all'&&!q;
   $('kinds').hidden=lib.kind==='all'&&have.length<2&&all.length<7;const keys=['all',...have],ks=keys.map(k=>k+(k==='all'?'':of(k).length)+(k===lib.kind)).join();
   if($('kinds')._s!==ks){$('kinds')._s=ks;$('kinds').replaceChildren(...keys.map(k=>{const c=el('button',k==='all'?'All':KINDS[k][0]+' '+of(k).length);c.setAttribute('aria-pressed',k===lib.kind);c.onclick=()=>{lib.kind=k;if(scrollY>90)scrollTo(0,0);showLibrary();slideIn($('shelfarea'),'rise')};return c}))}
   drawNow(all);if(!home)$('nowwrap').hidden=true;drawWeek();if(!home)$('week').hidden=true;
@@ -79,7 +79,7 @@ $('asrows').onclick=()=>{prefs.rows=!prefs.rows;applyPrefs();showLibrary()};
 $('lfind').onclick=()=>{lib.find=!lib.find;$('lbox').hidden=!lib.find;$('lfind').setAttribute('aria-pressed',lib.find);if(lib.find)$('lq').focus();else{$('lq').value=lib.q='';showLibrary()}};
 $('lq').oninput=()=>{lib.q=$('lq').value;showLibrary()};$('lq').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 const setView=()=>document.documentElement.classList.toggle('compact',!!prefs.compact);setView();
-$('lmore').onclick=()=>{const a=el('button','Names and thumbnails','item'),b=el('button','Storage','item');a.onclick=()=>lookSheet();b.onclick=()=>storageSheet();const v=two([['Comfortable',false],['Compact',true]],!!prefs.compact,x=>{prefs.compact=x;applyPrefs();setView();showLibrary()});v.setAttribute('role','group');v.setAttribute('aria-label','Library view');v.style.margin='6px 0 12px';sheet('Library options',el('h3','View'),v,a,b)};
+$('lmore').onclick=()=>{const a=el('button','Names and thumbnails','item'),b=el('button','Storage','item');a.onclick=()=>lookSheet();b.onclick=()=>storageSheet();const n=el('button','Version '+VERSION,'item');n.append(el('span',updateReady?'Version '+updateReady.version+' is ready':'What’s new, and updates','sub'));n.onclick=()=>versionSheet();const v=two([['Comfortable',false],['Compact',true]],!!prefs.compact,x=>{prefs.compact=x;applyPrefs();setView();showLibrary()});v.setAttribute('role','group');v.setAttribute('aria-label','Library view');v.style.margin='6px 0 12px';sheet('Library options',el('h3','View'),v,a,b,n)};
 const allVideos=()=>db(['videos'],'readonly',t=>t.objectStore('videos').getAll());
 const two=(opts,now,set)=>{const s=el('div',null,'seg'),bs=opts.map(([t,v])=>{const b=el('button',t);b.setAttribute('aria-pressed',v===now);b.onclick=()=>{set(v);bs.forEach((x,i)=>x.setAttribute('aria-pressed',opts[i][1]===v))};return b});s.append(...bs);return s};
 async function lookSheet(){

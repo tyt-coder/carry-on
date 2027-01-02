@@ -67,14 +67,14 @@ async function pageSource(u,say,alive){
   const src={name:idx.name,page,total:0,max:200,deep:!!idx.box,slow:true,
     /* One round reads up to 40 list pages, six at a time. */
     async list(emit,alive){
-      if(!src.begun){src.begun=true;emit(idx.posts.map(mark));if(idx.shape&&(left()||idx.posts.length>7)&&!/\?/.test(idx.shape.replace(/\?$/,'')))src.map=siteMap(u.origin,idx.shape,alive).then(list=>{const named=list.map(x=>({title:slugTitle(x),url:x})).filter(p=>p.title);if(list.length>=front.size&&named.length>list.length*.8){mapped=true;emit(named.map(p=>({...mark(p),guess:true})));src.total=new Set([...known,...list]).size}}).catch(()=>{})}
+      if(!src.map){emit(idx.posts.map(mark));src.map=Promise.resolve();if(idx.shape&&(left()||idx.posts.length>7)&&!/\?/.test(idx.shape.replace(/\?$/,'')))src.map=siteMap(u.origin,idx.shape,alive).then(list=>{const named=list.map(x=>({title:slugTitle(x),url:x})).filter(p=>p.title);if(list.length>=front.size&&named.length>list.length*.8){mapped=true;emit(named.map(p=>({...mark(p),guess:true})));src.total=new Set([...known,...list]).size}}).catch(()=>{}).then(()=>{if(!alive())src.map=null})}
       let budget=40,bad=0;const worker=async()=>{while(budget>0&&alive()&&!mapped){const x=nextUrl();if(!x)return;budget--;
           try{const i=readIndex(await webGet(x,undefined,{alive}),x),fresh=i.posts.filter(p=>!known.has(p.url));for(const p of fresh)known.add(p.url);emit(i.posts.map(mark));
             if(x===idx.archive&&i.posts.length>front.size){todo.length=0;maker=null;if(i.next)want(i.next);else full=true}for(const d of i.dates||[])if(x===idx.archive||maker===null)want(d);if(maker){if(!fresh.length)dry++;if(!i.next)stop=Math.min(stop,maker.num(x));for(const h of i.hrefs||[])last=Math.max(last,maker.num(h))}else want(i.next)}
-          catch(e){if(e instanceof NeedReader)throw e;if(maker&&maker.num(x))dry++;if(++bad>4)return}}};
+          catch(e){if(!alive()){todo.unshift(x);return}if(e instanceof NeedReader)throw e;if(maker&&maker.num(x))dry++;if(++bad>4)return}}};
       /* Workers can run dry while another is about to find more pages, so go round again until nothing is left. */
       let before;do{before=budget;await Promise.all([...Array(6)].map(worker))}while(budget>0&&budget<before&&bad<5&&alive()&&left());await src.map;return {more:left()&&alive()}},
-    async find(q){const a=idx.box(q),i=readIndex(await webGet(a,undefined,{alive,first:true}),a);return i.posts.every(p=>front.has(p.url))?[]:i.posts.map(mark)},
+    async find(q,alive){const a=idx.box(q),i=readIndex(await webGet(a,undefined,{alive,first:true}),a);return i.posts.every(p=>front.has(p.url))?[]:i.posts.map(mark)},
     read:(list,got,alive)=>several(list,6,async(p,n)=>{let c=null;try{const a=await wholeArticle(p.url,()=>{},{alive});if(a.len>=40)c=chapter(!p.guess&&p.title.length>a.title.length&&p.title.includes(a.title)?p.title:a.title,a.date||p.date,a.html,p.url,a.len)}catch(e){if(e instanceof NeedReader)throw e;if(!alive())return}got(n,c)},alive)};
   return src}
 
@@ -87,7 +87,7 @@ async function findSource(href,say,alive){
 
 /* ---------- the screen ---------- */
 function webSheet(start=''){
-  const box=el('div'),form=el('form'),url=el('input'),go=el('button','Open','main'),out=el('div');let run=0;const live=me=>()=>me===run&&box.isConnected&&$('dlg').open;
+  const box=el('div'),form=el('form'),url=el('input'),go=el('button','Open','main'),out=el('div');let run=0,watch=null;const live=me=>()=>me===run&&box.isConnected&&$('dlg').open;
   form.noValidate=true;url.type='url';url.placeholder='https://example.com/blog';url.value=start;url.setAttribute('aria-label','Blog or page address');url.autocapitalize='off';url.autocomplete='off';url.className='field';form.className='linkrow';form.append(url,go);
   box.append(el('p','Paste a blog, a list of posts or a single page. You get the writing without adverts, menus or pop-ups.','hint'),form,out);
   const fail=(e,retry)=>{if(e instanceof NeedReader){const ok=el('button','Allow and continue','main');ok.onclick=()=>{prefs.reader=true;applyPrefs();retry()};
@@ -104,10 +104,10 @@ function webSheet(start=''){
     b.onclick=async()=>{b.disabled=true;b.textContent='Saving…';try{let c=null;if(pg.post){await s.read([pg.post],(k,x)=>c=x);if(!c)throw Error('That page could not be read.')}else{const a=pg.next?await wholeArticle(u,()=>{}):pg;c=chapter(a.title,a.date,a.html,u,a.len)}
         const id=await keep({id:'web:'+u+':'+Date.now(),title:pg.title,author:hostOf(u)},asBook([c]),u);$('dlg').close();await openBook(id)}catch(e){fail(e,()=>show(u,s))}};return d}
   function show(u,s){
-    const me=++run,alive=live(me),top=el('div'),count=el('p','','hint blogcount'),bar=el('div',null,'bar thin'),fill=el('i'),look=el('div',null,'bloglook'),q=el('input'),note=el('p','','hint blognote'),tools=el('div',null,'chips'),topic=el('select'),year=el('select'),order=el('select'),list=el('div',null,'picks bloglist'),end=el('div'),more=el('button','Load older posts','ghost'),foot=el('div',null,'blogfoot'),all=el('button','Select all','ghost'),save=el('button','','main');
+    const me=++run,alive=live(me);watch?.disconnect();const top=el('div'),count=el('p','','hint blogcount'),bar=el('div',null,'bar thin'),fill=el('i'),look=el('div',null,'bloglook'),q=el('input'),note=el('p','','hint blognote'),tools=el('div',null,'chips'),topic=el('select'),year=el('select'),order=el('select'),list=el('div',null,'picks bloglist'),end=el('div'),more=el('button','Load older posts','ghost'),foot=el('div',null,'blogfoot'),all=el('button','Select all','ghost'),save=el('button','','main');
     q.type='search';q.className='field';q.placeholder='Search posts';q.setAttribute('aria-label','Search posts');q.autocomplete='off';q.enterKeyHint='search';note.setAttribute('role','status');fill.style.width='0';bar.append(fill);more.hidden=true;topic.setAttribute('aria-label','Topic');year.setAttribute('aria-label','Year');order.setAttribute('aria-label','Order');order.append(new Option('Newest first','new'),new Option('Oldest first','old'));
     tools.append(topic,year,order);look.append(q,tools);foot.append(all,save);
-    let busy=false,hunting='',shown=60,now=[],sig='',timer,facets='',want=s.topic||'',lost=0,older=false;const rows=new Map(),path=new URL(u).pathname;
+    let busy=false,hunting='',unread='',shown=60,now=[],sig='',timer,facets='',want=s.topic||'',lost=0,older=false;const rows=new Map(),path=new URL(u).pathname;
     const add=ps=>{for(const p of ps){if(!p.url)continue;const had=s.all.get(p.url);if(had){if(had.guess&&!p.guess){had.title=p.title;had.guess=false;had.low=fold(p.title);rows.delete(p.url)}continue}p.n=s.all.size;p.low=fold(p.title+' '+(p.tags||[]).join(' '));p.in=p.sum?fold(p.sum):'';s.all.set(p.url,p)}soon()};
     const words=()=>fold(q.value.trim()).split(/\s+/).filter(Boolean),key=()=>fold(q.value.trim());
     const fits=p=>(!topic.value||p.tags.includes(topic.value))&&(!year.value||p.date.startsWith(year.value));
@@ -123,10 +123,10 @@ function webSheet(start=''){
     /* Draws only the rows near the screen, so ten thousand posts filter as fast as ten. */
     const draw=()=>{clearTimeout(timer);timer=0;if(!box.isConnected)return;filters();now=match();const part=now.slice(0,shown),k=part.map(([p,t])=>p.url+t+p.guess).join()+key()+[...s.picked].length;if(k!==sig){sig=k;list.replaceChildren(...part.map(([p,t])=>row(p,t)))}
       const n=s.all.size,total=Math.max(n,s.total||0),c=x=>x.toLocaleString('en'),ys=[...year.options].map(o=>o.value).filter(Boolean);count.textContent=busy?s.total?'Loading '+c(n)+' of '+c(total)+' posts…':'Loading, '+c(n)+' posts so far…':c(n)+(n===1?' post':' posts')+(ys.length>1?' · '+ys[ys.length-1]+' to '+ys[0]:'')+(lost?' · about '+c(lost)+' did not load':'')+(older?' · older ones not loaded yet':'');
-      bar.classList.toggle('idle',!busy);fill.style.width=busy?s.total?n/total*100+'%':'35%':'100%';more.hidden=busy||!older;const w=key(),bodies=now.filter(x=>!x[1]).length;note.textContent=!w&&!topic.value&&!year.value?'':c(now.length)+(now.length===1?' match':' matches')+(bodies?', '+c(bodies)+' inside the text':'')+(hunting&&hunting===w?' · searching inside posts…':busy?' so far':'')+(!w||s.deep||hunting||busy?'':' · by title only');tally()};
+      bar.classList.toggle('idle',!busy);fill.style.width=busy?s.total?n/total*100+'%':'35%':'100%';more.hidden=busy||!older;const w=key(),bodies=now.filter(x=>!x[1]).length;note.textContent=!w&&!topic.value&&!year.value?'':c(now.length)+(now.length===1?' match':' matches')+(bodies?', '+c(bodies)+' inside the text':'')+(hunting&&hunting===w?' · searching inside posts…':busy?' so far':'')+(!w||hunting||busy?'':unread===w?' · could not search inside the posts':s.deep?'':' · by title only');tally()};
     const soon=()=>{timer||=setTimeout(draw,120)};
     /* As you type: titles at once, then inside every post through the blog's own search. */
-    let typing=0;const hunt=async()=>{const k=key(),raw=q.value.trim();if(!s.deep||!k||s.hits.has(k)||k.length<(/[\u3040-\u9fff]/.test(k)?1:3))return;hunting=k;draw();try{const got=new Set();for(const w of await spellings(raw)){const r=await s.find(w);add(r);for(const p of r)got.add(p.url)}s.hits.set(k,got)}catch(e){if(e instanceof NeedReader)return fail(e,()=>show(u,s))}if(hunting===k)hunting='';if(alive())draw()};
+    let typing=0;const hunt=async()=>{const k=key(),raw=q.value.trim();if(!s.deep||!k||s.hits.has(k)||k.length<(/[\u3040-\u9fff]/.test(k)?1:3))return;hunting=k;draw();try{const got=new Set();for(const w of await spellings(raw)){const r=await s.find(w,alive);add(r);for(const p of r)got.add(p.url)}s.hits.set(k,got);unread=''}catch(e){if(!alive())return;if(e instanceof NeedReader)return fail(e,()=>show(u,s));unread=k}if(hunting===k)hunting='';if(alive())draw()};
     q.oninput=()=>{shown=60;draw();clearTimeout(typing);typing=setTimeout(hunt,s.slow?900:350)};q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();q.blur();clearTimeout(typing);hunt()}};
     topic.onchange=year.onchange=order.onchange=()=>{want='';shown=60;draw()};
     all.onclick=()=>{const on=now.every(([p])=>s.picked.has(p.url));for(const [p] of now)on?s.picked.delete(p.url):s.picked.add(p.url);for(const [v,r] of rows)r.c.checked=s.picked.has(v);tally()};
@@ -135,17 +135,17 @@ function webSheet(start=''){
       const p=[...s.all.values()].find(p=>p.url&&path.length>1&&new URL(p.url).pathname===path);if(p&&!s.page){s.page={title:p.title,post:p};top.replaceChildren(pageCard(u,s.page,s))}
       if(!s.all.size||s.slow&&s.page&&s.all.size<2){look.hidden=list.hidden=foot.hidden=count.hidden=bar.hidden=true;if(!s.page)top.replaceChildren(el('p','No readable text or posts were found there. The page may need a login, or build itself with scripts.'))}draw()};
     more.onclick=load;if(s.page)top.append(pageCard(u,s.page,s));$('dt').textContent=s.name.slice(0,60);
-    out.replaceChildren(top,count,bar,look,note,list,end,more,foot);new IntersectionObserver(e=>{if(e[0].isIntersecting&&now.length>shown){shown+=80;draw()}},{root:$('dlg'),rootMargin:'900px'}).observe(end);
+    out.replaceChildren(top,count,bar,look,note,list,end,more,foot);watch=new IntersectionObserver(e=>{if(e[0].isIntersecting&&now.length>shown){shown+=80;draw()}},{root:$('dlg'),rootMargin:'900px'});watch.observe(end);
     look.style.top=$('dlg').querySelector('.head').offsetHeight-1+'px';if(s.ready){draw()}else load()}
   function nameStep(u,s,chosen,order){
-    const f=el('form'),n=el('input'),l=el('label','Book title','hint'),ok=el('button','Save as a book','main'),back=el('button','Back to the list','ghost'),acts=el('div',null,'acts'),years=chosen.map(p=>p.date.slice(0,4)).filter(Boolean).sort();run++;
+    const f=el('form'),n=el('input'),l=el('label','Book title','hint'),ok=el('button','Save as a book','main'),back=el('button','Back to the list','ghost'),acts=el('div',null,'acts'),years=chosen.map(p=>p.date.slice(0,4)).filter(Boolean).sort();run++;watch?.disconnect();
     n.className='field';n.type='text';n.maxLength=120;n.value=s.name.slice(0,80);n.setAttribute('aria-label','Book title');l.append(n);back.type='button';back.onclick=()=>show(u,s);acts.append(ok,back);f.append(l,acts);f.onsubmit=e=>{e.preventDefault();collect(u,s,chosen,n.value.trim()||s.name)};
-    const wait=s.slow&&!chosen.every(p=>direct.get(new URL(p.url).host))?Math.ceil(Math.max(0,chosen.length-15)/18):0;
+    const wait=s.slow&&viaReader(chosen[0].url)?Math.ceil(Math.max(0,chosen.length-15)/18):0;
     out.replaceChildren(el('h3',chosen.length===1?'1 post':chosen.length.toLocaleString('en')+' posts'),el('p',[years.length?years[0]===years[years.length-1]?years[0]:years[0]+' to '+years[years.length-1]:'',order==='old'?'oldest first':'newest first',wait?'about '+wait+' min to save':''].filter(Boolean).join(' · '),'hint'),f);$('dlg').scrollTop=0}
   async function collect(u,s,posts,title){
     const me=++run,p=el('p','','hint'),bar=el('div',null,'bar'),i=el('i'),stop=el('button','Stop and keep what’s done','ghost');let halt=false,lock,done=0,skipped=0;bar.append(i);stop.style.marginTop='18px';stop.onclick=()=>{halt=true;stop.disabled=true;stop.textContent='Stopping…'};p.setAttribute('role','status');
     out.replaceChildren(el('h3','Saving “'+title+'”'),p,bar,stop,el('p','Keep this screen open until it finishes.','hint'));try{lock=await navigator.wakeLock?.request('screen')}catch{}
-    const ch=Array(posts.length),alive=()=>!halt&&me===run&&box.isConnected,tell=()=>{i.style.width=done/posts.length*100+'%';const left=s.slow&&viaReader?Math.ceil(Math.max(0,posts.length-done-6)/18):0;p.textContent=done.toLocaleString('en')+' of '+posts.length.toLocaleString('en')+(left?' · about '+left+' min left':'')};tell();
+    const ch=Array(posts.length),alive=()=>!halt&&me===run&&box.isConnected,tell=()=>{i.style.width=done/posts.length*100+'%';const left=s.slow&&viaReader(posts[0].url)?Math.ceil(Math.max(0,posts.length-done-6)/18):0;p.textContent=done.toLocaleString('en')+' of '+posts.length.toLocaleString('en')+(left?' · about '+left+' min left':'')};tell();
     try{await s.read(posts,(k,c)=>{done++;if(c)ch[k]=c;else skipped++;tell()},alive);if(me!==run)return;const missed=posts.map((_,k)=>k).filter(k=>!ch[k]);
       /* One more pass, after a rest, for any that were refused */
       if(missed.length&&alive()&&!s.slow){p.textContent='Trying '+missed.length+' again…';await sleep(2500);await s.read(missed.map(k=>posts[k]),(n,c)=>{if(c&&!ch[missed[n]]){ch[missed[n]]=c;skipped--}},alive);if(me!==run)return}
@@ -153,4 +153,4 @@ function webSheet(start=''){
       const id=await keep({id:'web:'+u+':'+Date.now(),title,author:hostOf(u)},asBook(got),u);await refresh();s.picked.clear();const read=el('button','Read now','main'),again=el('button','Back to the list','ghost'),acts=el('div',null,'acts');read.onclick=()=>openBook(id);again.onclick=()=>{$('dlg')._home=false;show(u,s)};acts.append(read,again);
       out.replaceChildren(el('h3','Saved'),el('p',got.length.toLocaleString('en')+(got.length===1?' post':' posts')+' in “'+title+'”, ready offline.'+(skipped?' '+skipped+' could not be read.':'')),acts);$('dlg')._home=true;if(!$('library').hidden)showLibrary()}
     catch(e){if(me===run)fail(e,()=>collect(u,s,posts,title))}finally{lock?.release?.().catch(()=>{})}}
-  form.onsubmit=e=>{e.preventDefault();url.blur();open()};sheet('Save from the web',box);if(start){box.firstChild.hidden=form.hidden=true;open()}}
+  form.onsubmit=e=>{e.preventDefault();url.blur();open()};sheet('Save from the web',box);$('dlg').addEventListener('close',()=>watch?.disconnect(),{once:true});if(start){box.firstChild.hidden=form.hidden=true;open()}}

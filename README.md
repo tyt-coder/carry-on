@@ -15,8 +15,9 @@ A personal ebook reader for the iPhone Home Screen that works offline.
 - **Library:** `library.js` draws a short home page with one shelf per kind, filters, search, and automatic series. It also tidies video names (`JUNK`, `SITE`) and picks thumbnails from titles (`HINTS`).
 - **Highlights:** while watching a saved MP4 or MOV, mark the start and end of each good part. The marked parts are cut out without quality loss and collected, from as many videos as you like, into a highlights video that plays them back to back. The parts do not need the originals, so those can be deleted.
 - **Compact view:** Library ⋯ → View shows one short line per item, so more fits on the screen.
+- **Versions and updates:** Library ⋯ shows the version, what is new, and a button to check for updates. An update is downloaded whole in the background, each file checked against its fingerprint in `sw.js`, and used from the next start (or after Restart), so files from two versions are never mixed.
+- **Releasing:** add the new version at the top of `version.js`, run `node tools/release.mjs`, run `node --test`, then push. Without the release step phones refuse the update and keep the version they have.
 - **Your books:** rename a book from its options. Contents has a search box for the text of the whole book.
-- **Browse the full libraries:** topics at the bottom of Discover open whole collections, such as 明清小说, 武侠小说, 中医, science fiction or cooking. Edit `TOPICS` in `index.html` to change them.
 
   | Source | What it has | How the app reads it |
   |---|---|---|
