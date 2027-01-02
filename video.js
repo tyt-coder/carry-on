@@ -232,11 +232,21 @@ function still(blob){return new Promise(ok=>{const v=document.createElement('vid
 function grab(v){try{if(!v.videoWidth)return null;const c=document.createElement('canvas');c.width=480;c.height=Math.round(480*v.videoHeight/v.videoWidth);c.getContext('2d').drawImage(v,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.72)}catch{return null}}
 
 /* ---------- own files ---------- */
+/* Apps such as a-Shell often save a joined stream as raw stream data, or as an MP4 in pieces, under the name .mp4.
+   iPhone cannot play those, so they are rebuilt here as an ordinary MP4. The picture and sound are copied, not re-encoded. */
+async function rebuilt(f,id,look,tell){
+  const at=await tsStart(f);let n=1,size=0;const put=async(k,list)=>{const b=new Blob(list);size+=b.size;await putPart(id,k,b)};
+  if(at>=0){let hold=[],held=0;const r=await saveStream(fileStream(f,at),{signal:new AbortController().signal,tell,save:async l=>{hold.push(...l);held+=l.reduce((a,x)=>a+x.length,0);if(held>=PART){await put(n++,hold);hold=[];held=0}}});if(held)await put(n++,hold);await put(0,[r.head]);return size}
+  if(!look.bad&&look.dur)return 0;let m;try{m=await readMovie(f)}catch{return 0}
+  const plan=planCut(m,0,1e9);n=0;await runCut(f,plan,u=>put(n++,[u]),tell);return size}
 async function addVideoFile(f){
-  const look=await still(f);if(look.bad)throw Error('this phone cannot play that format. MP4 and MOV work best.');
-  const room=await roomLeft();if(room!=null&&f.size>room*.97)throw Error('not enough space on this phone.');
-  const id='v'+Date.now()+'-'+Math.random().toString(36).slice(2,6);try{for(let i=0,n=0;i<f.size;i+=PART*4,n++)await putPart(id,n,f.slice(i,i+PART*4))}catch(e){await vclear(id).catch(()=>{});throw e}
-  const now=Date.now();await vput({id,title:tidyName(f.name.replace(/\.[^.]+$/,'')),by:'',type:f.type||typeOf(f.name),size:f.size,got:f.size,dur:look.dur||0,poster:look.img||'',subs:[],pos:0,added:now,opened:now,state:'done'})}
+  let look=await still(f);const room=await roomLeft();if(room!=null&&f.size>room*.97)throw Error('not enough space on this phone.');
+  const id='v'+Date.now()+'-'+Math.random().toString(36).slice(2,6),base={type:f.type||typeOf(f.name),size:f.size};let said=0;
+  try{const size=await rebuilt(f,id,look,x=>{if(x-said>=.05){said=x;toast('Converting '+f.name+'… '+Math.round(x*100)+'%')}});
+    if(size){look=await still(await vblob({id,type:'video/mp4'}));if(look.bad||!look.dur)throw Error('this video could not be converted.');base.type='video/mp4';base.size=size}
+    else{if(look.bad)throw Error('this phone cannot play that format. MP4 and MOV work best.');for(let i=0,n=0;i<f.size;i+=PART*4,n++)await putPart(id,n,f.slice(i,i+PART*4))}}
+  catch(e){await vclear(id).catch(()=>{});throw e}
+  const now=Date.now();await vput({id,title:tidyName(f.name.replace(/\.[^.]+$/,'')),by:'',...base,got:base.size,dur:look.dur||0,poster:look.img||'',subs:[],pos:0,added:now,opened:now,state:'done'})}
 $('vfile').onchange=async e=>{const files=[...e.target.files];e.target.value='';if(!files.length)return;toast('Adding…');let n=0;navigator.storage?.persist?.().catch(()=>{});for(const f of files)try{await addVideoFile(f);n++}catch(err){toast(f.name+': '+(err.name==='QuotaExceededError'?'not enough space on this phone.':err.message||'could not be added.'))}if(n===files.length)toast(n===1?'Video added':n+' videos added');showLibrary()};
 
 /* ---------- thumbnails: an emoji, a short word or a simple icon instead of a scene ---------- */

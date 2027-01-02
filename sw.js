@@ -1,15 +1,15 @@
 // Keeps the app itself on the phone so it opens in airplane mode.
 // Downloaded books live in the browser database, so they are not cached twice here.
 // VERSION and FILES are written by tools/release.mjs. Do not edit them by hand.
-const VERSION = '1.31';
+const VERSION = '1.32';
 const FILES = {
-  'index.html': 'd4dfcd1c3dbfea25',
-  'stream.js': 'd2521f35b7e7e7d1',
-  'video.js': '6b1fb119317c49ba',
+  'index.html': '743f98f6e219616b',
+  'stream.js': 'ee7a981776186e57',
+  'video.js': 'e68b28de859b3a20',
   'clips.js': 'd07bfa76843f50ca',
   'blog.js': '207b0f5bf9034001',
   'library.js': 'dda31ce2f5148ff1',
-  'version.js': '8173b2b7cfda3a8a',
+  'version.js': 'e2e8bdd0cabddb43',
   'manifest.json': 'ad8b2b36397c7104',
   'icon.png': '3b29681a28a68e42',
   'icon-512.png': 'd9cb9d2c92c4a2d0',

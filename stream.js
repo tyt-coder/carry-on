@@ -36,9 +36,10 @@ const table=list=>{const d=new DataView(new ArrayBuffer(list.length*4));list.for
 function spsSize(s){const b=[];for(let i=1;i<s.length;i++)if(!(i>2&&s[i]===3&&s[i-1]===0&&s[i-2]===0))b.push(s[i]);let p=0;const bit=()=>{const r=b[p>>3]>>(7-(p&7))&1;p++;return r},bits=n=>{let r=0;while(n--)r=r*2+bit();return r},ue=()=>{let z=0;while(!bit()&&z<32)z++;return 2**z-1+bits(z)},se=()=>{const k=ue();return k&1?(k+1)/2:-k/2};
   const prof=bits(8);bits(16);ue();let ch=1;if([100,110,122,244,44,83,86,118,128].includes(prof)){ch=ue();if(ch===3)bit();ue();ue();bit();if(bit())for(let i=0;i<(ch===3?12:8);i++)if(bit()){let last=8,next=8;for(let j=0;j<(i<6?16:64);j++){if(next)next=(last+se()+256)%256;last=next||last}}}
   ue();const poc=ue();if(poc===0)ue();else if(poc===1){bit();se();se();const n=ue();for(let i=0;i<n;i++)se()}ue();bit();const w=(ue()+1)*16,hm=ue()+1,frame=bit();if(!frame)bit();bit();let c=[0,0,0,0];if(bit())c=[ue(),ue(),ue(),ue()];const cx=ch===1||ch===2?2:1,cy=(ch===1?2:1)*(2-frame);return [w-(c[0]+c[1])*cx,hm*16*(2-frame)-(c[2]+c[3])*cy]}
+/* A long file is read in chunks that cut through pictures, so keep.run carries the unfinished ones to the next chunk. */
 function demuxTs(u,keep){
   let o=0;while(o<u.length-376&&!(u[o]===0x47&&u[o+188]===0x47&&u[o+376]===0x47))o++;if(u[o]!==0x47)throw new StreamError('This stream uses a format the app cannot save.');
-  const pes={},vid=[],aud=[];let left=null;const time=(p,i)=>(p[i]>>1&7)*1073741824+(p[i+1]<<22)+((p[i+2]>>1)<<15)+(p[i+3]<<7)+(p[i+4]>>1);
+  const run=keep.run,pes=run?.pes||{},vid=[],aud=[];let left=run?.left||null;const time=(p,i)=>(p[i]>>1&7)*1073741824+(p[i+1]<<22)+((p[i+2]>>1)<<15)+(p[i+3]<<7)+(p[i+4]>>1);
   const flush=k=>{const list=pes[k];if(!list)return;pes[k]=null;const p=cat(...list);if(p[0]||p[1]||p[2]!==1)return;const f=p[7]>>6,pts=f&2?time(p,9):null,dts=f===3?time(p,14):pts,d=p.subarray(9+p[8]);if(k==='v')video(d,pts,dts);else audio(d,pts)};
   const video=(d,pts,dts)=>{const at=[];for(let i=0;i+3<d.length;i++)if(d[i]===0&&d[i+1]===0&&d[i+2]===1){at.push(i+3);i+=2}const out=[];let key=false,pic=false;
     at.forEach((s,i)=>{let e=i+1<at.length?at[i+1]-3:d.length;while(e>s&&d[e-1]===0)e--;if(e<=s)return;const n=d.subarray(s,e),t=n[0]&31;if(t===7)keep.sps||=n.slice(),vid.sps||=n.slice();else if(t===8)keep.pps||=n.slice();else if(t!==9&&t!==12){if(t===5)key=true;if(t>=1&&t<=5)pic=true;out.push(u32(n.length),n)}});
@@ -50,7 +51,7 @@ function demuxTs(u,keep){
     if(pid===0){if(start)p+=1+u[p];keep.pmt=(u[p+10]&31)<<8|u[p+11]}
     else if(pid===keep.pmt){if(start)p+=1+u[p];const end=p+3+((u[p+1]&15)<<8|u[p+2])-4;let q=p+12+((u[p+10]&15)<<8|u[p+11]);while(q+5<=end&&q+5<=o+188){const t=u[q],id=(u[q+1]&31)<<8|u[q+2];if(t===0x1b&&keep.v==null)keep.v=id;else if(t===0x0f&&keep.a==null)keep.a=id;else if(t===0x24)keep.odd='HEVC';else if((t===3||t===4||t===0x81||t===0x11)&&keep.a==null)keep.oddSound=true;q+=5+((u[q+3]&15)<<8|u[q+4])}}
     else{const k=pid===keep.v?'v':pid===keep.a?'a':0;if(!k)continue;if(start){flush(k);pes[k]=[]}pes[k]?.push(u.subarray(p,o+188))}}
-  flush('v');flush('a');return {vid,aud}}
+  if(run&&!keep.last){run.pes=pes;run.left=left}else{flush('v');flush('a')}return {vid,aud}}
 
 /* ---------- fragmented MP4 pieces ---------- */
 function* atoms(u,a=0,b=u.length){const d=new DataView(u.buffer,u.byteOffset);while(a+8<=b){let n=d.getUint32(a),h=8;const t=String.fromCharCode(...u.subarray(a+4,a+8));if(n===1){n=d.getUint32(a+8)*4294967296+d.getUint32(a+12);h=16}if(!n)n=b-a;if(n<h)return;yield {t,s:a+h,e:Math.min(b,a+n),o:a};a+=n}}
@@ -89,22 +90,25 @@ const aacStsd=a=>{const c=u16(a.type<<11|a.fi<<7|a.ch<<3),ds=cat(Uint8Array.of(5
 /* ---------- download ---------- */
 const until=(ms,signal)=>new Promise(r=>{const t=setTimeout(r,ms);signal?.addEventListener('abort',()=>{clearTimeout(t);r()},{once:true})});
 async function piece(s,signal){let why;for(let i=0;i<7;i++){if(signal.aborted)throw Error('stopped');try{const r=await fetch(s.url,{signal,...(s.range?{headers:{Range:'bytes='+s.range[0]+'-'+(s.range[0]+s.range[1]-1)}}:{})});if(!r.ok)throw Error(r.status===404||r.status===403||r.status===410?'refused':'busy');let b=new Uint8Array(await r.arrayBuffer());if(s.range&&r.status===200)b=b.slice(s.range[0],s.range[0]+s.range[1]);return b}catch(e){if(signal.aborted)throw Error('stopped');why=e;if(e.message==='refused'&&i>1)break;await until(Math.min(15000,800*2**i),signal)}}throw why}
+/* A saved file that holds raw stream data, whatever its name says. Returns where its packets start, or -1. */
+async function tsStart(f){const u=new Uint8Array(await f.slice(0,188*40).arrayBuffer());for(let o=0;o+188*4<u.length;o++)if([0,1,2,3,4].every(k=>u[o+188*k]===0x47))return o;return -1}
+function fileStream(f,start){const size=188*20000,segs=[];for(let p=start;p<f.size;p+=size)segs.push({group:0,dur:1,last:p+size>=f.size,read:async()=>new Uint8Array(await f.slice(p,p+size).arrayBuffer())});return {file:{segs}}}
 /* save(bytesList) stores the next part; finish(head) stores the opening bytes, whose length is always 40. */
 async function saveStream(o,{signal,save,tell}){
-  const out=new Mp4(),lists=[];for(const u of [o.url,o.sound].filter(Boolean)){const g=await getText(u,signal),m=parseM3u8(g.text,g.url);if(m.locked)throw new StreamError('This video is copy-protected, so it cannot be saved.');if(m.live)throw new StreamError('This is a live broadcast, which cannot be saved.');lists.push(m)}
+  const out=new Mp4(),lists=o.file?[o.file]:[],load=s=>s.read?s.read():piece(s,signal),run={};for(const u of [o.url,o.sound].filter(Boolean)){const g=await getText(u,signal),m=parseM3u8(g.text,g.url);if(m.locked)throw new StreamError('This video is copy-protected, so it cannot be saved.');if(m.live)throw new StreamError('This is a live broadcast, which cannot be saved.');lists.push(m)}
   const all=lists.reduce((n,l)=>n+l.segs.length,0);let done=0,skipped=0,zero=null;
   for(const [li,l] of lists.entries()){
     /* Advert breaks are spliced in as separate groups. The longest group is the real video; pieces that do not match its format are left out. */
     const len={};for(const s of l.segs)len[s.group]=(len[s.group]||0)+s.dur;const main=+Object.keys(len).sort((a,b)=>len[b]-len[a])[0],ref=l.segs.find(s=>s.group===main),inits=new Map(),keep={},only=li?'soun':null,tr={};let shift=null,group=-1,end=0,mark=null;
     const initOf=async s=>{const k=s.map.url+(s.map.range||'');if(!inits.has(k))inits.set(k,readInit(await piece(s.map,signal)));return inits.get(k)};
     if(ref.map){for(const [id,t] of await initOf(ref))if(!only||t.type===only)tr[t.type]??=out.track(t)}
-    else{const first=await piece(ref,signal),d=demuxTs(first,keep);if(keep.odd&&keep.v==null)throw new StreamError('This stream uses a video format the app cannot save.');if(!li&&!d.vid.length)throw new StreamError('This stream uses a format the app cannot save.');if(!li&&!o.sound&&!keep.aac&&keep.oddSound)throw new StreamError('This stream uses a sound format the app cannot save.');
+    else{const first=await load(ref),d=demuxTs(first,keep);if(keep.odd&&keep.v==null)throw new StreamError('This stream uses a video format the app cannot save.');if(!li&&!d.vid.length)throw new StreamError('This stream uses a format the app cannot save.');if(!li&&!o.sound&&!keep.aac&&keep.oddSound)throw new StreamError('This stream uses a sound format the app cannot save.');
       if(!li){if(!keep.sps||!keep.pps)throw new StreamError('This stream uses a format the app cannot save.');const wh=spsSize(keep.sps);tr.vide=out.track({type:'vide',scale:90000,w:wh[0],h:wh[1],stsd:avcStsd(keep.sps,keep.pps,wh)});mark=String(keep.sps)}
       if(keep.aac&&(li||!o.sound))tr.soun=out.track({type:'soun',scale:keep.aac.rate,stsd:aacStsd(keep.aac)})}
-    const ahead=[];let next=0;const pull=()=>{while(ahead.length<4&&next<l.segs.length){const p=piece(l.segs[next++],signal);p.catch(()=>{});ahead.push(p)}};
+    const ahead=[];let next=0;const pull=()=>{while(ahead.length<4&&next<l.segs.length){const p=load(l.segs[next++]);p.catch(()=>{});ahead.push(p)}};
     for(const s of l.segs){pull();const u=await ahead.shift();let vs=[],as=[];
       if(s.map){if(s.map.url!==ref.map?.url){skipped++;tell(++done/all);continue}const init=await initOf(s);for(const [id,list] of readFrag(u,init)){const t=init.get(id),sc=t.scale;const x=list.map(z=>({...z,dts:z.dts/sc,pts:z.pts/sc,dur:z.dur/sc}));if(t.type==='vide')vs.push(...x);else as.push(...x)}}
-      else{const k={...keep,v:null,a:null,pmt:null,sps:null,pps:null,aac:null},d=demuxTs(u,k);if(mark&&d.vid.sps&&String(d.vid.sps)!==mark){skipped++;tell(++done/all);continue}vs=d.vid.map(z=>({...z,dts:z.dts/90000,pts:z.pts/90000}));as=k.aac&&keep.aac&&k.aac.rate!==keep.aac.rate?[]:d.aud.map(z=>({data:z.data,dts:z.pts/90000,pts:z.pts/90000,key:true}))}
+      else{const k=o.file?{...keep,run,last:s.last}:{...keep,v:null,a:null,pmt:null,sps:null,pps:null,aac:null},d=demuxTs(u,k);if(!o.file&&mark&&d.vid.sps&&String(d.vid.sps)!==mark){skipped++;tell(++done/all);continue}vs=d.vid.map(z=>({...z,dts:z.dts/90000,pts:z.pts/90000}));as=k.aac&&keep.aac&&k.aac.rate!==keep.aac.rate?[]:d.aud.map(z=>({data:z.data,dts:z.pts/90000,pts:z.pts/90000,key:true}))}
       if(!tr.vide)vs=[];if(!tr.soun)as=[];const t0=Math.min(vs[0]?.dts??Infinity,as[0]?.dts??Infinity);if(t0===Infinity){tell(++done/all);continue}
       /* Keep one continuous clock across breaks. */
       if(shift==null){if(zero==null)zero=t0;shift=li&&Math.abs(t0-zero)>30?-t0:-zero;group=s.group}else if(s.group!==group||Math.abs(t0+shift-end)>10){shift=end-t0;group=s.group}

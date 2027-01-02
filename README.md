@@ -17,6 +17,7 @@ A personal ebook reader for the iPhone Home Screen that works offline.
 - **Compact view:** Library ⋯ → View shows one short line per item, so more fits on the screen.
 - **Versions and updates:** Library ⋯ shows the version, what is new, and a button to check for updates. An update is downloaded whole in the background, each file checked against its fingerprint in `sw.js`, and used from the next start (or after Restart), so files from two versions are never mixed.
 - **Releasing:** add the new version at the top of `version.js`, run `node tools/release.mjs`, run `node --test`, then push. Without the release step phones refuse the update and keep the version they have.
+- **Stream files from other apps:** Add, then Video file also takes raw MPEG-TS and fragmented MP4, whatever the file is called, and rebuilds them as an ordinary MP4 without re-encoding (`rebuilt` in `video.js`).
 - **Your books:** rename a book from its options. Contents has a search box for the text of the whole book.
 
   | Source | What it has | How the app reads it |

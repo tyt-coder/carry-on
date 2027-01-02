@@ -1,6 +1,7 @@
 /* Carry-On versions. To release: add the new version at the top of CHANGES, run "node tools/release.mjs", then push.
    The app on a phone changes only as a whole: sw.js downloads every file, checks each fingerprint, and then switches over. */
 const CHANGES=[
+  ['1.32','2 Jan 2027',['Videos saved by other apps as raw stream data (.ts, often named .mp4) are converted when you add them']],
   ['1.31','2 Jan 2027',['The app shows its version, what is new, and when an update is ready','Updates arrive whole, so parts of two versions are never mixed','Searching inside posts now works on blogs that are read page by page','Leaving a blog while it loads no longer skips pages when you come back','Long videos open faster, and damaged files get a clear message']],
   ['1.30','2 Jan 2027',['Whole Blogspot and WordPress blogs load in seconds','Search blog posts as you type, and filter by topic and year','Save up to 1,000 posts as one book']],
   ['1.28','2 Jan 2027',['Add is a full page: paste a link, type a title, or pick a file','The Discover tab is gone']],
