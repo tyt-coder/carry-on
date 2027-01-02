@@ -64,7 +64,7 @@ function readFrag(u,init){const d=new DataView(u.buffer,u.byteOffset),got=new Ma
   const h=inside(u,f,'tfhd'),fl=d.getUint32(h.s)&0xffffff,id=d.getUint32(h.s+4),tk=init.get(id);if(!tk)continue;let p=h.s+8,base=m.o,{dd,ds,df}=tk;if(fl&1){base=d.getUint32(p)*4294967296+d.getUint32(p+4);p+=8}if(fl&2)p+=4;if(fl&8){dd=d.getUint32(p);p+=4}if(fl&16){ds=d.getUint32(p);p+=4}if(fl&32)df=d.getUint32(p);
   const td=inside(u,f,'tfdt');let t=td?(u[td.s]?d.getUint32(td.s+4)*4294967296+d.getUint32(td.s+8):d.getUint32(td.s+4)):0,at=base;const list=got.get(id)||[];got.set(id,list);
   for(const r of atoms(u,f.s,f.e))if(r.t==='trun'){const rf=d.getUint32(r.s)&0xffffff,ver=u[r.s],n=d.getUint32(r.s+4);let q=r.s+8,first=null;if(rf&1){at=base+d.getInt32(q);q+=4}if(rf&4){first=d.getUint32(q);q+=4}
-    for(let i=0;i<n;i++){let dur=dd,size=ds,flag=i===0&&first!=null?first:df,c=0;if(rf&0x100){dur=d.getUint32(q);q+=4}if(rf&0x200){size=d.getUint32(q);q+=4}if(rf&0x400){flag=d.getUint32(q);q+=4}if(rf&0x800){c=ver?d.getInt32(q):d.getUint32(q);q+=4}list.push({data:u.subarray(at,at+size),dts:t,pts:t+c,dur,key:!(flag&0x10000)});at+=size;t+=dur}}}
+    for(let i=0;i<n;i++){let dur=dd,size=ds,flag=i===0&&first!=null?first:df,c=0;if(rf&0x100){dur=d.getUint32(q);q+=4}if(rf&0x200){size=d.getUint32(q);q+=4}if(rf&0x400){flag=d.getUint32(q);q+=4}if(rf&0x800){c=ver?d.getInt32(q):d.getUint32(q);q+=4}list.push({data:u.subarray(at,at+size),at,size,abs:!!(fl&1),dts:t,pts:t+c,dur,key:!(flag&0x10000)});at+=size;t+=dur}}}
   return got}
 
 /* ---------- one ordinary MP4 out ---------- */
@@ -72,15 +72,15 @@ class Mp4{
   constructor(){this.tracks=[];this.at=40}
   track(o){const t={...o,dts:[],off:[],size:[],key:[],chunks:[],per:[],last:0};this.tracks.push(t);return t}
   /* Adds samples and returns the bytes to store. Times are in the track's own units. */
-  add(t,list){if(!list.length)return [];t.chunks.push(this.at);t.per.push(list.length);for(const s of list){t.dts.push(s.dts);t.off.push(s.pts-s.dts);t.size.push(s.data.length);if(s.key)t.key.push(t.dts.length);this.at+=s.data.length;t.last=s.dur||t.last}return list.map(s=>s.data)}
-  head(){return cat(u32(24),chars('ftypisom'),u32(512),chars('isommp41'),u32(1),chars('mdat'),u64(this.at-24))}
+  add(t,list){if(!list.length)return [];t.chunks.push(this.at);t.per.push(list.length);for(const s of list){const z=s.data?s.data.length:s.size;t.dts.push(s.dts);t.off.push(s.pts-s.dts);t.size.push(z);if(s.key)t.key.push(t.dts.length);this.at+=z;t.last=s.dur||t.last}return list.map(s=>s.data)}
+  head(brand='isom'){return cat(u32(24),chars('ftyp'+brand),u32(512),chars(brand+'mp41'),u32(1),chars('mdat'),u64(this.at-24))}
   moov(){const S=1000,tr=this.tracks.filter(t=>t.dts.length),start=Math.min(...tr.map(t=>(t.dts[0]+t.off[0])/t.scale)),boxes=[];let total=0;
     tr.forEach((t,i)=>{const n=t.dts.length,du=t.dts.map((x,k)=>k+1<n?Math.max(1,Math.round(t.dts[k+1]-x)):Math.max(1,Math.round(t.last||(n>1?x-t.dts[k-1]:1)))),low=Math.min(0,t.off.reduce((a,b)=>Math.min(a,b),0)),sum=du.reduce((a,b)=>a+b,0),wait=Math.round(((t.dts[0]+t.off[0])/t.scale-start)*S),play=Math.round(sum/t.scale*S);total=Math.max(total,wait+play);
       const run=a=>{const o=[];for(const x of a){if(o.length&&o[o.length-1]===x)o[o.length-2]++;else o.push(1,x)}return o},stts=run(du),ctts=run(t.off.map(x=>Math.round(x-low))),vid=t.type==='vide',first=Math.round(t.off[0]-low);
       const stsc=[];t.per.forEach((x,k)=>{if(!k||x!==t.per[k-1])stsc.push(k+1,x,1)});
       const stbl=atom('stbl',t.stsd,atom('stts',u32(0,stts.length/2),table(stts)),...(ctts.length>2||ctts[1]?[atom('ctts',u32(0,ctts.length/2),table(ctts))]:[]),...(vid&&t.key.length<n?[atom('stss',u32(0,t.key.length),table(t.key))]:[]),atom('stsc',u32(0,stsc.length/3),table(stsc)),atom('stsz',u32(0,0,n),table(t.size)),atom('co64',u32(0,t.chunks.length),table(t.chunks.flatMap(x=>[Math.floor(x/4294967296),x%4294967296]))));
       const mat=u32(65536,0,0,0,65536,0,0,0,0x40000000);
-      boxes.push(atom('trak',atom('tkhd',u32(7,0,0,i+1,0,wait+play,0,0),u16(0,0,vid?0:256,0),mat,u32(vid?t.w*65536:0,vid?t.h*65536:0)),atom('edts',atom('elst',u32(0,wait>0?2:1),...(wait>0?[u32(wait,0xffffffff,65536)]:[]),u32(play,first,65536))),
+      boxes.push(atom('trak',atom('tkhd',u32(7,0,0,i+1,0,wait+play,0,0),u16(0,0,vid?0:256,0),t.mat||mat,u32(vid?t.w*65536:0,vid?t.h*65536:0)),atom('edts',atom('elst',u32(0,wait>0?2:1),...(wait>0?[u32(wait,0xffffffff,65536)]:[]),u32(play,first,65536))),
         atom('mdia',atom('mdhd',u32(0x01000000,0,0,0,0,t.scale),u64(sum),u16(0x55c4,0)),atom('hdlr',u32(0,0),chars(t.type),u32(0,0,0),chars('Carry-On\0')),atom('minf',vid?atom('vmhd',u32(1,0,0)):atom('smhd',u32(0,0)),atom('dinf',atom('dref',u32(0,1),atom('url ',u32(1)))),stbl))))});
     return atom('moov',atom('mvhd',u32(0,0,0,S,total,65536),u16(256,0),u32(0,0),u32(65536,0,0,0,65536,0,0,0,0x40000000),u32(0,0,0,0,0,0),u32(tr.length+1)),...boxes)}}
 const avcStsd=(sps,pps,[w,h])=>atom('stsd',u32(0,1),atom('avc1',u32(0),u16(0,1),u32(0,0,0,0),u16(w,h),u32(0x480000,0x480000,0),u16(1),new Uint8Array(32),u16(24,65535),atom('avcC',Uint8Array.of(1,sps[1],sps[2],sps[3],255,225),u16(sps.length),sps,Uint8Array.of(1),u16(pps.length),pps)));
