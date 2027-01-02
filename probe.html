@@ -1,0 +1,13 @@
+<!DOCTYPE html><meta charset=utf-8><title>Probe</title><pre id=o style="white-space:pre-wrap"></pre><iframe id=f src="./" style="width:400px;height:200px"></iframe><script>
+const o=document.getElementById('o'),say=(...a)=>o.textContent+=a.map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ')+'\n';
+f.onload=()=>{f.onload=null;f.contentWindow.location.reload();f.onload=()=>setTimeout(async()=>{f.onload=null;const w=f.contentWindow;w.say=say;await w.eval(`(async()=>{prefs.reader=true;const on=()=>true;
+ const go=async(name,href,pick,q)=>{let t=performance.now();try{const s=await findSource(href,()=>{},on),all=new Map();const r=await s.list(ps=>ps.forEach(p=>all.has(p.url)||all.set(p.url,p)),on);say(name,'|',s.name,'| total',s.total,'| listed',all.size,'|',Math.round(performance.now()-t)+'ms',r||'');
+  const l=[...all.values()];if(q&&s.find){t=performance.now();const g=await s.find(q);say('   find',q,g.length,Math.round(performance.now()-t)+'ms',g.slice(0,2).map(p=>p.title))}
+  const c=l.filter(pick).slice(0,500);t=performance.now();let ok=0,bad=[];await s.read(c,(k,x)=>x?ok++:bad.push(c[k].title),on);say('   read',c.length,'ok',ok,'bad',bad.slice(0,5),Math.round(performance.now()-t)+'ms');say('   e.g.',l.slice(0,2).map(p=>p.title+' '+p.date))}catch(e){say(name,'FAILED',String(e))}};
+ await go('blogger 2010','https://googleblog.blogspot.com/',p=>p.date.startsWith('2010'),'penguin');
+ await go('wpcom','https://en.blog.wordpress.com/',(p,i)=>i%40===0,'podcast');
+ await go('wp','https://wordpress.org/news/',(p,i)=>i%30===0,'gutenberg');
+ await go('zh blogger','https://chinese.engadget.com/',(p,i)=>i<5,'手機');
+ await go('ruanyifeng','https://www.ruanyifeng.com/blog/',(p,i)=>i<6);
+})()`).catch(e=>say(String(e)));say('DONE')},3000)}
+</script>
